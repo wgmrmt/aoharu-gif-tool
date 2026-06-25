@@ -1,0 +1,3826 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com; worker-src 'self' blob:; child-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self';">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>わせがくアオハルツール - カンタン9:16動画・写真GIF作成ツール</title>
+  <!-- Google Fonts: Outfit, Rounded M PLUS 1c, and Kiwi Maru -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500;700&family=M+PLUS+Rounded+1c:wght@400;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome for cute icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous">
+  
+  <!-- GIFShot Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gifshot/0.3.2/gifshot.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* ==========================================
+       DESIGN SYSTEM & VARIABLES
+       ========================================== */
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0b0f19 0%, #111827 50%, #1e1b4b 100%);
+      --glow-cyan: rgba(6, 182, 212, 0.4);
+      --glow-pink: rgba(236, 72, 153, 0.4);
+      --glow-purple: rgba(139, 92, 246, 0.4);
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --glass-border-focus: rgba(255, 255, 255, 0.25);
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-cyan: #22d3ee;
+      --text-pink: #f472b6;
+      
+      --font-rounded: 'M PLUS Rounded 1c', sans-serif;
+      --font-english: 'Outfit', sans-serif;
+      --font-cute: 'Kiwi Maru', 'M PLUS Rounded 1c', sans-serif;
+    }
+
+    html {
+      background-color: #0b0f19;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-rounded);
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      overflow-x: hidden;
+      padding: 20px;
+    }
+
+    /* Floating background decoration */
+    .bg-blobs {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.25;
+      animation: float-blob 12s infinite alternate ease-in-out;
+    }
+
+    .blob-1 {
+      top: -10%;
+      left: -10%;
+      width: 40vw;
+      height: 40vw;
+      background: #06b6d4;
+    }
+
+    .blob-2 {
+      bottom: -10%;
+      right: -10%;
+      width: 50vw;
+      height: 50vw;
+      background: #ec4899;
+      animation-delay: -4s;
+    }
+
+    .blob-3 {
+      top: 40%;
+      left: 50%;
+      width: 30vw;
+      height: 30vw;
+      background: #8b5cf6;
+      animation-delay: -8s;
+    }
+
+    @keyframes float-blob {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(8%, 8%) scale(1.15); }
+    }
+
+    /* ==========================================
+       CONTAINERS & LAYOUT
+       ========================================== */
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 5px;
+    }
+
+    .logo-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+      margin-bottom: 12px;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, #06b6d4, #ec4899);
+      color: #fff;
+      font-family: var(--font-english);
+      font-weight: 900;
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      font-weight: 900;
+      background: linear-gradient(to right, #22d3ee, #f472b6, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      line-height: 1.4;
+    }
+
+    /* Main Glass Card */
+    .card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+
+    .card.stage-active {
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    /* ==========================================
+       STAGE 1: FILE INGESTION (UPLOAD)
+       ========================================== */
+    .upload-zone {
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      background: rgba(255, 255, 255, 0.01);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--text-cyan);
+      background: rgba(6, 182, 212, 0.05);
+      box-shadow: 0 0 20px var(--glow-cyan);
+      transform: scale(1.02);
+    }
+
+    .upload-zone.dragover .upload-icon {
+      animation: bounce 0.6s infinite alternate;
+    }
+
+    @keyframes bounce {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-10px); }
+    }
+
+    .upload-icon {
+      font-size: 3.5rem;
+      background: linear-gradient(135deg, #22d3ee, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 16px;
+      transition: transform 0.3s ease;
+    }
+
+    .upload-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .upload-desc {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      margin: 20px 0;
+      color: var(--text-sub);
+      font-size: 0.8rem;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .divider:not(:empty)::before {
+      margin-right: .75em;
+    }
+
+    .divider:not(:empty)::after {
+      margin-left: .75em;
+    }
+
+    /* Option buttons for direct selection */
+    .button-group-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn-select {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      padding: 14px;
+      border-radius: 16px;
+      color: var(--text-main);
+      font-family: var(--font-rounded);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-select i {
+      font-size: 1.3rem;
+    }
+
+    .btn-select:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .btn-select.btn-primary-glow {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(139, 92, 246, 0.2));
+      border-color: rgba(6, 182, 212, 0.4);
+    }
+
+    .btn-select.btn-primary-glow:hover {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.35), rgba(139, 92, 246, 0.35));
+      border-color: rgba(6, 182, 212, 0.6);
+      box-shadow: 0 5px 15px rgba(6, 182, 212, 0.2);
+    }
+
+    /* Info tips list */
+    .tips-list {
+      margin-top: 24px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .tips-list h3 {
+      font-size: 0.8rem;
+      color: var(--text-cyan);
+      margin-bottom: 8px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tips-list ul {
+      list-style-type: none;
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-left: 2px;
+    }
+
+    .tips-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .tips-list li::before {
+      content: "•";
+      color: var(--text-pink);
+      font-weight: bold;
+    }
+
+    /* ==========================================
+       STAGE 2: FILTER & PREVIEW
+       ========================================== */
+    .stage-section {
+      display: none;
+    }
+
+    .stage-section.active {
+      display: block;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Live Preview Screen mockups */
+    .preview-outer {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .phone-mockup {
+      width: 210px; /* Perfect 9:16 crop container scale */
+      height: 373px;
+      border-radius: 16px;
+      border: none;
+      background: #000;
+      position: relative;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3), 0 0 20px rgba(6, 182, 212, 0.1);
+      overflow: hidden;
+    }
+
+    .phone-notch {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90px;
+      height: 18px;
+      background: #2d3748;
+      border-bottom-left-radius: 12px;
+      border-bottom-right-radius: 12px;
+      z-index: 20;
+    }
+
+    /* The real-time canvas where crop + filter is visible */
+    .preview-canvas-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .preview-canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Filter Selector Cards */
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .aspect-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .aspect-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 10px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .aspect-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .aspect-card.active {
+      border-color: var(--text-cyan);
+      background: rgba(6, 182, 212, 0.12);
+      box-shadow: 0 0 12px var(--glow-cyan);
+      transform: translateY(-2px);
+    }
+
+    .ratio-box {
+      border: 2px solid var(--text-sub);
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      transition: all 0.2s ease;
+    }
+
+    .aspect-card.active .ratio-box {
+      border-color: var(--text-cyan);
+      background: rgba(6, 182, 212, 0.3);
+    }
+
+    .ratio-9-16 { width: 14px; height: 25px; }
+    .ratio-4-5 { width: 16px; height: 20px; }
+    .ratio-1-1 { width: 18px; height: 18px; }
+    .ratio-1.91-1 { width: 25px; height: 13px; }
+
+    .aspect-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .aspect-card.active .aspect-label {
+      color: var(--text-main);
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .filter-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 10px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .filter-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .filter-card.active {
+      border-color: var(--text-pink);
+      background: rgba(244, 114, 182, 0.12);
+      box-shadow: 0 0 12px var(--glow-pink);
+      transform: translateY(-2px);
+    }
+
+    .filter-card .icon-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      transition: all 0.2s ease;
+    }
+
+    .filter-card.active .icon-wrap {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: #fff;
+    }
+
+    .filter-card .filter-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .filter-card.active .filter-label {
+      color: var(--text-main);
+    }
+
+    /* Accordion Settings Panel */
+    .accordion-header {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      transition: background 0.2s ease;
+    }
+
+    .accordion-header:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .accordion-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease-out;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 0 6px;
+    }
+
+    .accordion-body.open {
+      max-height: 260px;
+      margin-bottom: 20px;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .setting-label {
+      color: var(--text-sub);
+    }
+
+    .setting-control select,
+    .setting-control input {
+      background: #111827;
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      color: var(--text-main);
+      padding: 6px 12px;
+      font-family: var(--font-rounded);
+      font-size: 0.75rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Generate Button */
+    .btn-generate {
+      width: 100%;
+      background: linear-gradient(90deg, #06b6d4, #ec4899, #8b5cf6);
+      background-size: 200% 200%;
+      border: none;
+      color: #fff;
+      padding: 16px;
+      border-radius: 18px;
+      font-family: var(--font-rounded);
+      font-weight: 900;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 8px 25px rgba(236, 72, 153, 0.3);
+      transition: all 0.3s ease;
+      animation: gradient-move 4s ease infinite;
+    }
+
+    .btn-generate:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(236, 72, 153, 0.5), 0 0 20px rgba(6, 182, 212, 0.3);
+    }
+
+    .btn-generate:active {
+      transform: translateY(1px);
+    }
+
+    @keyframes gradient-move {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Cancel link */
+    .btn-cancel {
+      display: block;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      text-decoration: none;
+      margin-top: 14px;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .btn-cancel:hover {
+      color: var(--text-main);
+      text-decoration: underline;
+    }
+
+    /* ==========================================
+       STAGE 3: PROCESSING & LOADING
+       ========================================== */
+    .loader-container {
+      text-align: center;
+      padding: 40px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* Fancy spinning ring */
+    .spinner-ring {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.05);
+      border-top-color: var(--text-cyan);
+      border-right-color: var(--text-pink);
+      animation: spin 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+      position: relative;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .spinner-inner {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.05);
+      border-bottom-color: #8b5cf6;
+      animation: spin-reverse 1.8s linear infinite;
+    }
+
+    @keyframes spin-reverse {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(-360deg); }
+    }
+
+    .loader-status {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      min-height: 28px;
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #06b6d4, #ec4899);
+      border-radius: 999px;
+      transition: width 0.15s ease-out;
+    }
+
+    .progress-percent {
+      font-size: 0.8rem;
+      color: var(--text-cyan);
+      font-weight: 700;
+      font-family: var(--font-english);
+    }
+
+    /* ==========================================
+       STAGE 4: EXPORT & SHARING
+       ========================================== */
+    .output-img-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .output-img-mock {
+      width: 210px;
+      height: 373px;
+      border-radius: 16px;
+      border: none;
+      background: #000;
+      position: relative;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3), 0 0 20px rgba(236, 72, 153, 0.1);
+      overflow: hidden;
+    }
+
+    .output-gif {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .social-btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-action {
+      border: none;
+      padding: 15px;
+      border-radius: 16px;
+      font-family: var(--font-rounded);
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .btn-download {
+      background: linear-gradient(135deg, #06b6d4, #0891b2);
+      box-shadow: 0 4px 15px rgba(6, 182, 212, 0.25);
+    }
+
+    .btn-download:hover {
+      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .btn-share-social {
+      background: linear-gradient(135deg, #ec4899, #db2777);
+      box-shadow: 0 4px 15px rgba(236, 72, 153, 0.25);
+    }
+
+    .btn-share-social:hover {
+      box-shadow: 0 6px 20px rgba(236, 72, 153, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .btn-restart {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+    }
+
+    .btn-restart:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* ==========================================
+       POPUP MODAL (Social Share Instructions)
+       ========================================== */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      border-radius: 24px;
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 30px rgba(236, 72, 153, 0.2);
+      transform: scale(0.9);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+    }
+
+    .modal-overlay.open .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-title i {
+      color: var(--text-pink);
+    }
+
+    .btn-close-modal {
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      font-size: 1.3rem;
+      cursor: pointer;
+      transition: color 0.2s ease;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .btn-close-modal:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .share-flow-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .flow-step {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .step-number {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #06b6d4, #ec4899);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      font-family: var(--font-english);
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .step-text {
+      font-size: 0.85rem;
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .step-text strong {
+      color: var(--text-cyan);
+    }
+
+    .step-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      font-size: 0.75rem;
+      color: var(--text-main);
+      margin-top: 6px;
+    }
+
+    #config-text:focus {
+      border-color: var(--text-cyan) !important;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.25) !important;
+    }
+
+    /* ==========================================
+       HIDDEN HTML ELEMENTS & OTHER
+       ========================================== */
+    #file-input {
+      display: none;
+    }
+
+    .hidden-elements {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    /* Style select options to avoid invisible white text on white background in Chrome/Windows */
+    select option {
+      background-color: #111827 !important;
+      color: #f8fafc !important;
+    }
+
+    /* Responsive controls and layout styles */
+    .control-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .control-row input[type="text"], .control-row textarea {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 12px;
+      color: var(--text-main);
+      padding: 10px 14px;
+      font-family: var(--font-rounded);
+      font-size: 0.85rem;
+      outline: none;
+      transition: all 0.2s ease;
+      width: 100%;
+      resize: none;
+    }
+    .control-row select {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 12px;
+      color: var(--text-main);
+      padding: 10px;
+      font-family: var(--font-rounded);
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+      border-color: var(--glass-border);
+    }
+    .select-group {
+      display: flex;
+      gap: 8px;
+    }
+    .select-group select {
+      flex: 1;
+    }
+
+    /* ==========================================
+       FOOTER STYLES (PC & COMMON)
+       ========================================== */
+    .app-footer {
+      text-align: center;
+      margin-top: 15px;
+      margin-bottom: 25px;
+      padding: 10px;
+      z-index: 10;
+    }
+    .footer-links {
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+    .footer-links a {
+      color: var(--text-cyan);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .footer-links a:hover {
+      color: var(--text-pink);
+      text-decoration: underline;
+    }
+    .footer-separator {
+      color: var(--text-sub);
+      margin: 0 8px;
+    }
+    .footer-copy {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+    }
+
+    @media (max-width: 768px) {
+      html, body {
+        overflow-x: hidden;
+        padding: 0;
+        margin: 0;
+      }
+      .app-container {
+        gap: 8px;
+        min-height: 108vh !important; /* Force minimal extra height to trigger parent header hiding */
+        padding: 0 !important;
+        padding-bottom: 0 !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      header {
+        display: none !important;
+      }
+      .app-footer {
+        display: none !important;
+      }
+      .card {
+        padding: 12px 8px;
+        border-radius: 0; /* Full edge-to-edge on mobile screens */
+        border-left: none;
+        border-right: none;
+      }
+      
+      /* Upload zone compact */
+      .upload-zone {
+        padding: 16px 10px;
+        border-radius: 10px;
+      }
+      .upload-icon {
+        font-size: 1.8rem;
+        margin-bottom: 6px;
+      }
+      .upload-title {
+        font-size: 0.9rem;
+        margin-bottom: 4px;
+      }
+      .upload-desc {
+        font-size: 0.7rem;
+        line-height: 1.3;
+      }
+      .divider {
+        margin: 8px 0;
+        font-size: 0.7rem;
+      }
+      .btn-select {
+        padding: 8px;
+        font-size: 0.78rem;
+        border-radius: 10px;
+        gap: 4px;
+      }
+      .btn-select i {
+        font-size: 1.05rem;
+      }
+      .tips-list {
+        margin-top: 10px;
+        padding: 8px;
+        border-radius: 10px;
+      }
+      .tips-list h3 {
+        font-size: 0.72rem;
+        margin-bottom: 4px;
+      }
+      .tips-list ul {
+        font-size: 0.68rem;
+        gap: 3px;
+      }
+
+      /* Preview mockup compact */
+      .phone-mockup, .output-img-mock {
+        width: 130px;
+        height: 231px; /* Slightly scaled down to fit vertically on 100vh */
+        border-radius: 10px;
+      }
+
+      /* Aspect Ratio Selector compact */
+      .section-title {
+        font-size: 0.78rem;
+        margin-bottom: 6px;
+      }
+      .aspect-grid {
+        grid-template-columns: repeat(4, 1fr); /* Keep 4 columns to save vertical space! */
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .aspect-card {
+        padding: 4px 2px;
+        border-radius: 8px;
+        gap: 3px;
+      }
+      .ratio-9-16 { width: 8px; height: 14px; }
+      .ratio-4-5 { width: 10px; height: 12px; }
+      .ratio-1-1 { width: 11px; height: 11px; }
+      .ratio-1.91-1 { width: 14px; height: 7px; }
+      .aspect-label {
+        font-size: 0.58rem;
+      }
+
+      /* Control Rows compact */
+      .control-row {
+        margin-bottom: 10px;
+        gap: 4px;
+      }
+      .control-row input[type="text"], .control-row textarea {
+        padding: 6px 10px;
+        font-size: 0.78rem;
+        border-radius: 8px;
+      }
+      .control-row select {
+        padding: 6px;
+        font-size: 0.78rem;
+        border-radius: 8px;
+      }
+      .select-group {
+        gap: 4px;
+      }
+      .text-control-row {
+        flex-direction: column;
+        gap: 4px;
+      }
+      .text-control-row .select-group {
+        width: 100%;
+      }
+
+      /* Filters compact */
+      .filter-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .filter-card {
+        padding: 4px 2px;
+        border-radius: 10px;
+        gap: 3px;
+      }
+      .filter-card .icon-wrap {
+        width: 28px;
+        height: 28px;
+        font-size: 0.9rem;
+        border-radius: 6px;
+      }
+      .filter-card .filter-label {
+        font-size: 0.58rem;
+      }
+
+      /* Options Accordion compact */
+      .accordion-header {
+        padding: 6px 10px;
+        font-size: 0.72rem;
+        margin-bottom: 4px;
+        border-radius: 8px;
+      }
+      .accordion-body.open {
+        margin-bottom: 10px;
+      }
+      .setting-row {
+        font-size: 0.72rem;
+      }
+      .setting-control select,
+      .setting-control input {
+        padding: 3px 6px;
+        font-size: 0.68rem;
+        border-radius: 6px;
+      }
+
+      /* Action Buttons compact */
+      .btn-generate, .btn-action {
+        padding: 10px;
+        font-size: 0.9rem;
+        border-radius: 10px;
+        gap: 6px;
+      }
+      .btn-cancel {
+        margin-top: 8px;
+        font-size: 0.72rem;
+      }
+      
+      .social-btn-stack {
+        gap: 6px;
+      }
+
+      /* Compact Frame Manager for mobile screen sizes */
+      .frame-thumb-box, .frame-add-btn {
+        width: 58px !important;
+        height: 80px !important;
+        border-radius: 10px !important;
+      }
+      .frame-thumb-img {
+        height: 50px !important;
+      }
+      .frame-thumb-controls {
+        height: 30px !important;
+      }
+      .frame-add-btn {
+        font-size: 0.65rem !important;
+      }
+      .frame-add-btn i {
+        font-size: 1rem !important;
+      }
+
+      /* Compact Modal styles for mobile */
+      .modal-card {
+        padding: 12px 14px !important;
+        gap: 10px !important;
+        border-radius: 16px !important;
+        max-width: 320px !important;
+      }
+      .modal-card .modal-header h3 {
+        font-size: 0.95rem !important;
+      }
+      .photo-guide-step-box {
+        padding: 8px !important;
+        gap: 6px !important;
+        border-radius: 12px !important;
+      }
+      .photo-guide-step {
+        gap: 8px !important;
+      }
+      .photo-guide-txt {
+        font-size: 0.72rem !important;
+        line-height: 1.45 !important;
+      }
+      .photo-guide-num {
+        width: 16px !important;
+        height: 16px !important;
+        font-size: 0.68rem !important;
+        margin-top: 1px !important;
+      }
+      .modal-card button {
+        padding: 10px !important;
+        font-size: 0.82rem !important;
+      }
+    }
+
+    /* Frame Manager styles */
+    .frame-row-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      padding: 6px 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+      margin-top: 5px;
+    }
+    .frame-row-wrapper::-webkit-scrollbar {
+      height: 4px;
+    }
+    .frame-row-wrapper::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+    .frame-thumbnails {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding-top: 4px;
+    }
+    .frame-thumb-box {
+      width: 68px;
+      height: 92px;
+      border-radius: 12px;
+      border: 1.5px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.2s ease;
+    }
+    .frame-thumb-box:hover {
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .frame-thumb-img {
+      width: 100%;
+      height: 60px;
+      background-size: cover;
+      background-position: center;
+      flex-shrink: 0;
+    }
+    .frame-thumb-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 32px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+    .frame-thumb-btn {
+      background: none;
+      border: none;
+      color: var(--text-main);
+      font-size: 0.72rem;
+      cursor: pointer;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .frame-thumb-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .frame-thumb-btn.delete {
+      color: #ef4444;
+    }
+    .frame-thumb-btn.delete:hover {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+    .frame-add-btn {
+      width: 68px;
+      height: 92px;
+      border-radius: 12px;
+      border: 2px dashed rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-sub);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .frame-add-btn:hover {
+      border-color: var(--text-cyan);
+      color: var(--text-cyan);
+      background: rgba(6, 182, 212, 0.08);
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+      transform: scale(1.03);
+    }
+    .frame-add-btn i {
+      font-size: 1.15rem;
+      margin-bottom: 2px;
+    }
+
+    /* Photo Guide Modal styles */
+    .photo-guide-step-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1.5px solid var(--glass-border);
+      padding: 12px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .photo-guide-step {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .photo-guide-num {
+      background: var(--text-pink);
+      color: #fff;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 900;
+      flex-shrink: 0;
+      margin-top: 2px;
+      box-shadow: 0 2px 5px rgba(236, 72, 153, 0.3);
+    }
+    .photo-guide-txt {
+      font-size: 0.82rem;
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+    .photo-guide-txt strong {
+      color: var(--text-cyan);
+    }
+
+    /* Emoji Static Positions styles */
+    .pos-checkbox-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 0.72rem;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+    .pos-checkbox-label:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .pos-checkbox-label input {
+      cursor: pointer;
+      accent-color: var(--text-cyan);
+      flex-shrink: 0;
+    }
+    .pos-checkbox-label.active-pos {
+      background: rgba(6, 182, 212, 0.15) !important;
+      border-color: var(--text-cyan) !important;
+      box-shadow: 0 0 8px var(--glow-cyan) !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Ambient Blobs -->
+  <div class="bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="app-container">
+    
+    <!-- Header Logo & Title -->
+    <header>
+      <div class="logo-container" style="display: inline-flex; align-items: center; gap: 6px;">
+        <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-sub); vertical-align: middle;">GIF作成ツール</span>
+      </div>
+      <h1 style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px;">
+        <span>わせがくアオハルツール</span>
+      </h1>
+      <p class="subtitle">スマホの写真や動画を選ぶだけ！✨<br>自動でGIFができるよ！サイズやフィルターも選択可能！！</p>
+    </header>
+
+    <!-- Main Container Card -->
+    <main class="card stage-active" id="main-card">
+
+      <!-- STAGE 1: UPLOAD ZONE -->
+      <section id="stage-upload" class="stage-section active">
+        <div class="upload-zone" id="drop-zone" onclick="triggerFileSelect()">
+          <div class="upload-icon">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <p class="upload-title">ここに動画や写真をドロップ</p>
+          <p class="upload-desc">または、タップしてスマホのカメラやライブラリから選ぶ</p>
+        </div>
+
+        <div class="divider">または</div>
+
+        <div class="button-group-grid">
+          <button class="btn-select btn-primary-glow" onclick="triggerFileSelect('image/*')">
+            <i class="fa-solid fa-images" style="color: var(--text-pink);"></i>
+            <span>写真からつくる</span>
+          </button>
+          <button class="btn-select btn-primary-glow" onclick="triggerFileSelect('video/*')">
+            <i class="fa-solid fa-video" style="color: var(--text-cyan);"></i>
+            <span>動画からつくる</span>
+          </button>
+        </div>
+
+        <!-- How to use / tips -->
+        <div class="tips-list">
+          <h3><i class="fa-solid fa-circle-question"></i> つかいかた</h3>
+          <ul>
+            <li>写真は20枚まで選んで、パラパラマンガみたいに繋げられるよ！</li>
+            <li>動画は希望の枚数（20枚以内）の画像に分割してGIFにできるよ。</li>
+            <li>完成したGIFはInstagramやTikTokにアップロードできるよ！</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- STAGE 2: LIVE PREVIEW & EFFECT CHOOSER -->
+      <section id="stage-edit" class="stage-section">
+        
+        <!-- Interactive Preview Frame -->
+        <div class="preview-outer">
+          <div class="phone-mockup">
+            <div class="phone-notch"></div>
+            <div class="preview-canvas-container">
+              <canvas class="preview-canvas" id="preview-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Frame Management (Only for images) -->
+        <div id="frame-manager-container" style="display: none; margin-bottom: 20px;">
+          <div class="section-title">
+            <i class="fa-solid fa-images" style="color: var(--text-pink);"></i>
+            <span>選んだ写真 (タップで消せるよ)</span>
+          </div>
+          <div class="frame-row-wrapper">
+            <div class="frame-thumbnails" id="frame-thumbnails-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+          <div id="frame-hint-text" style="font-size: 0.72rem; color: var(--text-cyan); margin-top: 6.5px; display: none; text-align: center;">
+            <i class="fa-solid fa-lightbulb"></i> 写真をもう何枚か追加すると、パラパラ動くよ！✨
+          </div>
+        </div>
+
+        <!-- Image Transition Selection (Only for images) -->
+        <div id="transition-selector-container" class="control-row" style="display: none; flex-direction: column; gap: 6px; margin-bottom: 20px;">
+          <div class="section-title" style="margin-bottom: 0;">
+            <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--text-pink);"></i>
+            <span>写真の切り替えかた</span>
+          </div>
+          <select id="config-transition" style="width: 100%;">
+            <option value="none" selected>🎬 なし（パッと切り替え）</option>
+            <option value="dissolve">✨ ディゾルブ（ふわっと重なる）</option>
+            <option value="zoom">🔍 ズーム（飛び出す）</option>
+            <option value="slide">➡️ スライド（横に流れる）</option>
+            <option value="rotate">🌀 回転（くるっと回る）</option>
+          </select>
+        </div>
+
+        <!-- Aspect Ratio Selection -->
+        <div class="section-title">
+          <i class="fa-solid fa-crop-simple" style="color: var(--text-cyan);"></i>
+          <span>がぞう比率を選ぶ</span>
+        </div>
+        
+        <div class="aspect-grid">
+          <div class="aspect-card active" data-aspect="9-16">
+            <div class="ratio-box ratio-9-16"></div>
+            <span class="aspect-label">9:16 (縦長)</span>
+          </div>
+          <div class="aspect-card" data-aspect="4-5">
+            <div class="ratio-box ratio-4-5"></div>
+            <span class="aspect-label">4:5 (フィード)</span>
+          </div>
+          <div class="aspect-card" data-aspect="1-1">
+            <div class="ratio-box ratio-1-1"></div>
+            <span class="aspect-label">1:1 (正方形)</span>
+          </div>
+          <div class="aspect-card" data-aspect="1.91-1">
+            <div class="ratio-box ratio-1.91-1"></div>
+            <span class="aspect-label">1.91:1 (横長)</span>
+          </div>
+        </div>
+
+        <!-- Text Overlay Selection -->
+        <div class="section-title">
+          <i class="fa-solid fa-font" style="color: var(--text-cyan);"></i>
+          <span>文字を入れる (オプション)</span>
+        </div>
+        
+        <div class="control-row text-control-row">
+          <textarea id="config-text" placeholder="文字を入力してね (例: アオハル！&#10;わせがく)" rows="2"></textarea>
+          <div class="select-group">
+            <select id="config-text-size">
+              <option value="large">大</option>
+              <option value="medium" selected>中</option>
+              <option value="small">小</option>
+            </select>
+            <select id="config-text-pos">
+              <option value="top">上部</option>
+              <option value="center" selected>中央</option>
+              <option value="bottom">下部</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="control-row" style="margin-top: 4px; margin-bottom: 10px;">
+          <select id="config-text-color" style="width: 100%;">
+            <option value="white" selected>⚪ 文字色：白（黒フチ）</option>
+            <option value="pink">💖 文字色：ピンク（白フチ）</option>
+            <option value="cyan">💎 文字色：水色（白フチ）</option>
+            <option value="yellow">💛 文字色：黄色（黒フチ）</option>
+            <option value="black">⚫ 文字色：黒（白フチ）</option>
+            <option value="neon-green">🍀 文字色：黄緑（黒フチ）</option>
+          </select>
+        </div>
+
+        <!-- Emoji Overlay Selection -->
+        <div class="section-title">
+          <i class="fa-solid fa-face-smile" style="color: var(--text-pink);"></i>
+          <span>動く絵文字を入れる (オプション)</span>
+        </div>
+        
+        <div class="control-row emoji-control-row">
+          <select id="config-emoji">
+            <option value="" selected>絵文字なし</option>
+            <option value="✨">✨ キラキラ</option>
+            <option value="💖">💖 ハート</option>
+            <option value="🌟">🌟 スター</option>
+            <option value="🌸">🌸 サクラ</option>
+            <option value="🧸">🧸 クマ</option>
+            <option value="🐱">🐱 ネコ</option>
+            <option value="🔥">🔥 青春の炎</option>
+            <option value="🎉">🎉 クラッカー</option>
+            <option value="🍀">🍀 クローバー</option>
+            <option value="🍦">🍦 アイス</option>
+            <option value="🎀">🎀 リボン</option>
+            <option value="🎈">🎈 風船</option>
+            <option value="🎓">🎓 卒業帽</option>
+            <option value="🏫">🏫 学校</option>
+            <option value="🎵">🎵 音符</option>
+            <option value="🐾">🐾 肉球</option>
+            <option value="🍩">🍩 ドーナツ</option>
+            <option value="🌈">🌈 虹</option>
+            <option value="💎">💎 ダイヤ</option>
+            <option value="🫧">🫧 泡</option>
+            <option value="🦕">🦕 恐竜</option>
+            <option value="🌻">🌻 ひまわり</option>
+            <option value="🍋">🍋 レモン</option>
+            <option value="🍑">🍑 ピーチ</option>
+            <option value="🍏">🍏 青リンゴ</option>
+            <option value="🧁">🧁 カップケーキ</option>
+          </select>
+          
+          <select id="config-emoji-move">
+            <option value="horiz-mid-rtl" selected>➡️ 横移動：中（右→左）</option>
+            <option value="horiz-mid-ltr">➡️ 横移動：中（左→右）</option>
+            <option value="horiz-top-rtl">➡️ 横移動：上（右→左）</option>
+            <option value="horiz-top-ltr">➡️ 横移動：上（左→右）</option>
+            <option value="horiz-bot-rtl">➡️ 横移動：下（右→左）</option>
+            <option value="horiz-bot-ltr">➡️ 横移動：下（左→右）</option>
+            
+            <option value="vert-mid-t2b">⬇️ 縦移動：中（上→下）</option>
+            <option value="vert-mid-b2t">⬆️ 縦移動：中（下→上）</option>
+            <option value="vert-left-t2b">⬇️ 縦移動：左（上→下）</option>
+            <option value="vert-left-b2t">⬆️ 縦移動：左（下→上）</option>
+            <option value="vert-right-t2b">⬇️ 縦移動：右（上→下）</option>
+            <option value="vert-right-b2t">⬆️ 縦移動：右（下→上）</option>
+            
+            <option value="diag-tl2br">↘️ 斜め移動（左上→右下）</option>
+            <option value="diag-tr2bl">↙️ 斜め移動（右上→左下）</option>
+            
+            <option value="static">📌 動かない（静止・位置選択）</option>
+          </select>
+        </div>
+
+        <!-- Static position selection grid (Visible only when movement is 'static') -->
+        <div id="emoji-static-positions-container" class="control-row" style="display: none; flex-direction: column; gap: 8px; margin-bottom: 20px; background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); padding: 12px; border-radius: 12px;">
+          <div style="font-size: 0.75rem; color: var(--text-cyan); font-weight: 700; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-location-dot"></i>
+            <span>静止する位置（複数えらべるよ！）</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; width: 100%;">
+            <label class="pos-checkbox-label">
+              <input type="checkbox" class="emoji-static-pos" value="tl"><span>左上</span>
+            </label>
+            <label class="pos-checkbox-label">
+              <input type="checkbox" class="emoji-static-pos" value="tc"><span>真上</span>
+            </label>
+            <label class="pos-checkbox-label">
+              <input type="checkbox" class="emoji-static-pos" value="tr"><span>右上</span>
+            </label>
+            <label class="pos-checkbox-label">
+              <input type="checkbox" class="emoji-static-pos" value="bl"><span>左下</span>
+            </label>
+            <label class="pos-checkbox-label">
+              <input type="checkbox" class="emoji-static-pos" value="bc"><span>ました</span>
+            </label>
+            <label class="pos-checkbox-label">
+              <input type="checkbox" class="emoji-static-pos" value="br"><span>右下</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Effect Selection -->
+        <div class="section-title">
+          <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--text-pink);"></i>
+          <span>フィルターを選ぶ</span>
+        </div>
+        
+        <div class="filter-grid">
+          <div class="filter-card active" data-filter="normal">
+            <div class="icon-wrap">
+              <i class="fa-solid fa-sparkles"></i>
+            </div>
+            <span class="filter-label">ノーマル</span>
+          </div>
+          <div class="filter-card" data-filter="blackboard">
+            <div class="icon-wrap">
+              <i class="fa-solid fa-chalkboard"></i>
+            </div>
+            <span class="filter-label">黒板アート</span>
+          </div>
+          <div class="filter-card" data-filter="film">
+            <div class="icon-wrap">
+              <i class="fa-solid fa-camera-retro"></i>
+            </div>
+            <span class="filter-label">フィルム</span>
+          </div>
+          <div class="filter-card" data-filter="yumekawa">
+            <div class="icon-wrap">
+              <i class="fa-solid fa-heart" style="color: var(--text-pink);"></i>
+            </div>
+            <span class="filter-label">ゆめかわ</span>
+          </div>
+          <div class="filter-card" data-filter="polaroid">
+            <div class="icon-wrap">
+              <i class="fa-solid fa-square-plus"></i>
+            </div>
+            <span class="filter-label">ポラロイド</span>
+          </div>
+          <div class="filter-card" data-filter="sepia">
+            <div class="icon-wrap">
+              <i class="fa-solid fa-palette"></i>
+            </div>
+            <span class="filter-label">セピア</span>
+          </div>
+        </div>
+
+        <!-- Advanced Panel Accordion -->
+        <div class="accordion-header" onclick="toggleSettings()">
+          <span><i class="fa-solid fa-sliders"></i> 詳細オプション</span>
+          <i class="fa-solid fa-chevron-down" id="accordion-arrow"></i>
+        </div>
+
+        <div class="accordion-body" id="settings-panel">
+          <div class="setting-row">
+            <span class="setting-label">できあがりサイズ</span>
+            <div class="setting-control">
+              <select id="config-size">
+                <option value="light">かるい (270×480)</option>
+                <option value="normal" selected>きれい (360×640)</option>
+                <option value="hd">くっきり (540×960)</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">再生スピード</span>
+            <div class="setting-control">
+              <select id="config-speed">
+                <option value="5.0">とてもゆっくり (5秒)</option>
+                <option value="3.0">ゆっくり (3秒)</option>
+                <option value="1.0" selected>ふつう (1秒)</option>
+                <option value="0.5">はやい (0.5秒)</option>
+                <option value="0.1">とてもはやい (0.1秒)</option>
+                <option value="0.06">超はやい (0.06秒)</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row" id="video-frame-count-row">
+            <span class="setting-label">動画の分割枚数</span>
+            <div class="setting-control">
+              <input id="config-video-frame-count" type="number" min="1" max="20" value="10" step="1" style="width: 80px;">
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">切り抜きモード</span>
+            <div class="setting-control">
+              <select id="config-crop">
+                <option value="cover" selected>中央で切り抜く (フルサイズ)</option>
+                <option value="cover-top">上部に揃えて切り抜く</option>
+                <option value="cover-bottom">下部に揃えて切り抜く</option>
+                <option value="contain">全体を収める (背景ぼかし)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Render Action Buttons -->
+        <button class="btn-generate" onclick="startGifProcessing()">
+          <span>GIFをつくる！</span>
+          <i class="fa-solid fa-circle-play"></i>
+        </button>
+
+        <a class="btn-cancel" onclick="resetToUpload()">選び直す</a>
+      </section>
+
+      <!-- STAGE 3: PROCESSING CONTAINER -->
+      <section id="stage-process" class="stage-section">
+        <div class="loader-container">
+          <div class="spinner-ring">
+            <div class="spinner-inner"></div>
+          </div>
+          <div>
+            <p class="loader-status" id="loading-status-text">フレームを集めています...</p>
+            <p style="font-size: 0.75rem; color: var(--text-sub); margin-top: 4px;">※動画によっては少し時間がかかることがあります</p>
+          </div>
+          <div style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-percent" id="progress-percent-label">0%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 4: RESULT / EXPORT SCREEN -->
+      <section id="stage-result" class="stage-section">
+        <div class="output-img-container">
+          <div class="output-img-mock">
+            <div class="phone-notch"></div>
+            <img class="output-gif" id="result-gif" src="" alt="生成されたGIF">
+          </div>
+        </div>
+
+        <div class="social-btn-stack">
+          <!-- Download Button -->
+          <a class="btn-action btn-download" id="download-link" download="aoharu.gif">
+            <i class="fa-solid fa-download"></i>
+            <span>端末に保存する (GIF画像)</span>
+          </a>
+
+          <!-- Download MP4 Button -->
+          <a class="btn-action" id="download-mp4-link" download="aoharu.mp4" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9); box-shadow: 0 4px 15px rgba(139, 92, 246, 0.25); display: none;">
+            <i class="fa-solid fa-file-video"></i>
+            <span>端末に保存する (MP4動画)</span>
+          </a>
+
+
+          <!-- Back to edit button -->
+          <button class="btn-action btn-restart" onclick="backToEdit()" style="border-color: var(--text-cyan); background: rgba(6, 182, 212, 0.05);">
+            <i class="fa-solid fa-pen-to-square" style="color: var(--text-cyan);"></i>
+            <span>設定を変えて作り直す (編集に戻る)</span>
+          </button>
+
+          <!-- Back to upload button -->
+          <button class="btn-action btn-restart" onclick="resetToUpload()">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>ちがう画像・動画でつくる</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Natural Footer & Scroll Space Helper -->
+    <footer class="app-footer">
+      <p class="footer-links">
+        <a href="https://sites.google.com/wasegaku.ac.jp/information/index" target="_parent">ICT & Generative AI ホーム</a>
+        <span class="footer-separator">|</span>
+        <a href="https://sites.google.com/wasegaku.ac.jp/information/ai" target="_parent">生成AI活用ページ</a>
+      </p>
+      <p class="footer-copy">&copy; わせがく高等学校 All Rights Reserved.</p>
+    </footer>
+
+  </div>
+
+  <!-- Hidden File Input & Video Element for processing -->
+  <div class="hidden-elements">
+    <input type="file" id="file-input" multiple>
+    <video id="process-video" muted playsinline></video>
+  </div>
+
+
+  <!-- POPUP MODAL: Camera/Photo Select Guide -->
+  <div class="modal-overlay" id="photo-guide-modal" onclick="closePhotoGuideModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()" style="max-width: 380px; border-color: var(--text-pink); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 30px rgba(236, 72, 153, 0.3);">
+      <div class="modal-header">
+        <h3 class="modal-title" style="font-size: 1rem;">
+          <i class="fa-solid fa-circle-info" style="color: var(--text-cyan);"></i>
+          <span>写真選択のコツ 📸</span>
+        </h3>
+        <button class="btn-close-modal" onclick="closePhotoGuideModal()">&times;</button>
+      </div>
+
+      <div style="font-size: 0.8rem; line-height: 1.6; color: var(--text-main); display: flex; flex-direction: column; gap: 12px;">
+        <p>スマホの写真からパラパラ動画（GIF）を作るには、以下の方法が一番カンタンです！</p>
+        
+        <div class="photo-guide-step-box">
+          <div class="photo-guide-step">
+            <span class="photo-guide-num">1</span>
+            <span class="photo-guide-txt">まず、スマホの<b>いつものカメラアプリ</b>で写真をパシャパシャと複数枚撮影しておきます。</span>
+          </div>
+          <div class="photo-guide-step">
+            <span class="photo-guide-num">2</span>
+            <span class="photo-guide-txt">下のボタンを押した後、メニューから<b>「写真ライブラリ」</b>（またはファイル選択）を開きます。</span>
+          </div>
+          <div class="photo-guide-step">
+            <span class="photo-guide-num">3</span>
+            <span class="photo-guide-txt">
+              <strong>【Androidの方】</strong><br>最初の1枚目を<b>「長押し」</b>すると複数選択モードになります。写真をすべてタップして選びます。<br>
+              <strong>【iPhoneの方】</strong><br>写真をタップしてチェックマークを入れ、右上の「追加」を押します。
+            </span>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 0.75rem; color: var(--text-sub);">
+          <input type="checkbox" id="skip-photo-guide" style="width: 14px; height: 14px; cursor: pointer; flex-shrink: 0;">
+          <label for="skip-photo-guide" style="cursor: pointer; user-select: none;">次回からこのガイドを表示しない</label>
+        </div>
+        
+        <button class="btn-action btn-generate" onclick="proceedToPhotoSelect()" style="margin-top: 6px; font-size: 0.9rem; padding: 12px; border-radius: 12px;">
+          <span>写真を選びに行く！ 📸</span>
+          <i class="fa-solid fa-circle-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       JAVASCRIPT LOGIC
+       ========================================== */ -->
+  <script>
+    // State management
+    let selectedFiles = [];
+    let mediaType = ''; // 'image' or 'video'
+    let videoElement = document.getElementById('process-video');
+    let previewCanvas = document.getElementById('preview-canvas');
+    let previewCtx = previewCanvas.getContext('2d');
+    let previewTimer = null;
+    let selectedFilter = 'normal';
+    let selectedAspect = '9-16'; // '9-16', '4-5', '1-1', '1.91-1'
+    let currentVideoFrames = [];
+    let isProcessing = false;
+    let currentGIFBlob = null;
+    let currentMP4Url = null;
+    let currentVideoUrl = null;
+    let isAppending = false;
+    let offscreenCanvasA = document.createElement('canvas');
+    let offscreenCanvasB = document.createElement('canvas');
+
+    const MAX_IMAGE_FILES = 20;
+    const MAX_VIDEO_DURATION_SECONDS = 10;
+    const MAX_VIDEO_FRAME_IMAGES = 20;
+    const MAX_IMAGE_FILE_SIZE_BYTES = 25 * 1024 * 1024;
+    const MAX_VIDEO_FILE_SIZE_BYTES = 200 * 1024 * 1024;
+    const SAFE_IMAGE_TYPES = new Set([
+      'image/jpeg',
+      'image/png',
+      'image/gif',
+      'image/webp',
+      'image/heic',
+      'image/heif'
+    ]);
+
+    function formatMegabytes(bytes) {
+      return Math.round(bytes / 1024 / 1024);
+    }
+
+    function validateImageFile(file) {
+      if (!SAFE_IMAGE_TYPES.has(file.type)) {
+        return 'Images must be JPEG, PNG, GIF, WebP, HEIC, or HEIF. SVG files are blocked for safety.';
+      }
+
+      if (file.size > MAX_IMAGE_FILE_SIZE_BYTES) {
+        return `Each image must be ${formatMegabytes(MAX_IMAGE_FILE_SIZE_BYTES)}MB or smaller.`;
+      }
+
+      return '';
+    }
+
+    function validateImageSelection(files, existingCount = 0) {
+      const imageFiles = files.filter(file => file.type.startsWith('image/'));
+
+      if (imageFiles.length !== files.length) {
+        alert('Please select image files only.');
+        return null;
+      }
+
+      if (existingCount + imageFiles.length > MAX_IMAGE_FILES) {
+        alert(`You can use up to ${MAX_IMAGE_FILES} images. Current: ${existingCount}, selected: ${imageFiles.length}.`);
+        return null;
+      }
+
+      for (const file of imageFiles) {
+        const error = validateImageFile(file);
+        if (error) {
+          alert(error);
+          return null;
+        }
+      }
+
+      return imageFiles;
+    }
+
+    function validateVideoFile(file) {
+      if (!file.type.startsWith('video/')) {
+        return 'Please select a video file.';
+      }
+
+      if (file.size > MAX_VIDEO_FILE_SIZE_BYTES) {
+        return `The video file must be ${formatMegabytes(MAX_VIDEO_FILE_SIZE_BYTES)}MB or smaller.`;
+      }
+
+      return '';
+    }
+
+    function resizeOffscreenCanvases(w, h) {
+      offscreenCanvasA.width = w;
+      offscreenCanvasA.height = h;
+      offscreenCanvasB.width = w;
+      offscreenCanvasB.height = h;
+    }
+
+    // Filter labels for processing screen
+    const LOADING_TEXTS = {
+      normal: [
+        "フレームを並べています...",
+        "アスペクト比をトリミング中...",
+        "パラパラアニメに変換中...",
+        "もうすぐ完成するよ！✨"
+      ],
+      blackboard: [
+        "黒板をきれいに拭いています...",
+        "チョークの輪郭を計算中...",
+        "カラフルなチョークで書き込み中...",
+        "黒板アート風に仕上げています...🏫"
+      ],
+      film: [
+        "フィルムロールを巻き上げています...",
+        "ヴィンテージカラーに調整中...",
+        "アナログノイズと光漏れを重ねています...",
+        "懐かしい雰囲に仕上げています...🎞️"
+      ],
+      yumekawa: [
+        "魔法のステッキをふりかざしています...",
+        "パステルピンクをブレンド中...",
+        "キラキラのラメを散りばめています...",
+        "ゆめかわいく仕上げています...✨💖"
+      ],
+      polaroid: [
+        "ポラロイドカメラをカシャッ...",
+        "正方形スクエア枠にはめ込み中...",
+        "ヴィンテージウォッシュをかけています...",
+        "ゆっくり現像しています...🎨"
+      ],
+      sepia: [
+        "写真をセピア調に染め上げています...",
+        "ノスタルジックな明暗をブレンド中...",
+        "時間の流れを感じる質感に加工中...",
+        "セピア色に仕上げています...🍂"
+      ]
+    };
+
+    // Initialize drag & drop events
+    const dropZone = document.getElementById('drop-zone');
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+      }, false);
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files.length > 0) {
+        handleFiles(files);
+      }
+    });
+
+    function triggerFileSelect(acceptType = '', append = false) {
+      isAppending = append;
+      
+      // If doing initial photo selection and guide is not skipped, show guide modal
+      if (acceptType === 'image/*' && !append && !localStorage.getItem('skipPhotoGuide')) {
+        openPhotoGuideModal();
+        return;
+      }
+      
+      openNativePicker(acceptType);
+    }
+    
+    function openNativePicker(acceptType = '') {
+      const input = document.getElementById('file-input');
+      input.value = '';
+      if (acceptType) {
+        input.accept = acceptType;
+      } else {
+        input.removeAttribute('accept');
+      }
+      input.click();
+    }
+    
+    function openPhotoGuideModal() {
+      document.getElementById('photo-guide-modal').classList.add('open');
+    }
+    
+    function closePhotoGuideModal(event = null) {
+      document.getElementById('photo-guide-modal').classList.remove('open');
+    }
+    
+    function proceedToPhotoSelect() {
+      const skipCheckbox = document.getElementById('skip-photo-guide');
+      if (skipCheckbox.checked) {
+        localStorage.setItem('skipPhotoGuide', 'true');
+      }
+      closePhotoGuideModal();
+      openNativePicker('image/*');
+    }
+
+    document.getElementById('file-input').addEventListener('change', function(e) {
+      if (this.files.length > 0) {
+        if (isAppending) {
+          appendFiles(this.files);
+        } else {
+          handleFiles(this.files);
+        }
+      }
+    });
+
+    // Toggle static position selection grid
+    document.getElementById('config-emoji-move').addEventListener('change', function() {
+      const container = document.getElementById('emoji-static-positions-container');
+      if (this.value === 'static') {
+        container.style.display = 'flex';
+      } else {
+        container.style.display = 'none';
+      }
+    });
+
+    // Checkbox styling active-pos class toggle
+    document.querySelectorAll('.emoji-static-pos').forEach(checkbox => {
+      checkbox.addEventListener('change', function() {
+        const label = this.closest('.pos-checkbox-label');
+        if (this.checked) {
+          label.classList.add('active-pos');
+        } else {
+          label.classList.remove('active-pos');
+        }
+      });
+    });
+
+    // File Ingestion Router
+    function handleFiles(files) {
+      const incomingFiles = Array.from(files);
+      const firstFile = incomingFiles[0];
+      if (!firstFile) return;
+      
+      if (firstFile.type.startsWith('video/')) {
+        if (incomingFiles.length > 1) {
+          alert('Please select only one video file.');
+          return;
+        }
+
+        const error = validateVideoFile(firstFile);
+        if (error) {
+          alert(error);
+          return;
+        }
+
+        selectedFiles = [firstFile];
+        mediaType = 'video';
+        setupVideoPreview(firstFile);
+      } else if (firstFile.type.startsWith('image/')) {
+        const imageFiles = validateImageSelection(incomingFiles);
+        if (!imageFiles) return;
+
+        selectedFiles = imageFiles;
+        mediaType = 'image';
+        setupImagePreview(selectedFiles);
+      } else {
+        alert("写真か動画ファイルを選んでね！");
+      }
+    }
+
+    // Append newly selected images
+    function appendFiles(files) {
+      const newFiles = validateImageSelection(Array.from(files), imageObjects.length);
+      if (!newFiles || newFiles.length === 0) return;
+      
+      selectedFiles = selectedFiles.concat(newFiles);
+      
+      let loadedCount = 0;
+      newFiles.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = new Image();
+          img.onload = function() {
+            imageObjects.push(img);
+            loadedCount++;
+            if (loadedCount === newFiles.length) {
+              renderThumbnails();
+              startPreviewLoop();
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Render horizontal scrolling list of thumbnails
+    function renderThumbnails() {
+      const container = document.getElementById('frame-manager-container');
+      const list = document.getElementById('frame-thumbnails-list');
+      const hint = document.getElementById('frame-hint-text');
+      
+      if (mediaType !== 'image') {
+        container.style.display = 'none';
+        document.getElementById('transition-selector-container').style.display = 'none';
+        return;
+      }
+      
+      container.style.display = 'block';
+      document.getElementById('transition-selector-container').style.display = 'flex';
+      list.innerHTML = '';
+      
+      imageObjects.forEach((img, idx) => {
+        const box = document.createElement('div');
+        box.className = 'frame-thumb-box';
+        
+        // Upper Image area
+        const imgEl = document.createElement('div');
+        imgEl.className = 'frame-thumb-img';
+        imgEl.style.backgroundImage = `url(${img.src})`;
+        box.appendChild(imgEl);
+        
+        // Lower Controls area
+        const controls = document.createElement('div');
+        controls.className = 'frame-thumb-controls';
+        
+        // Left move button (◀)
+        const leftBtn = document.createElement('button');
+        leftBtn.className = 'frame-thumb-btn';
+        leftBtn.innerHTML = '<i class="fa-solid fa-chevron-left"></i>';
+        if (idx === 0) {
+          leftBtn.style.visibility = 'hidden';
+        } else {
+          leftBtn.onclick = function(e) {
+            e.stopPropagation();
+            moveFrame(idx, -1);
+          };
+        }
+        controls.appendChild(leftBtn);
+        
+        // Delete button (×)
+        const delBtn = document.createElement('button');
+        delBtn.className = 'frame-thumb-btn delete';
+        delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+        delBtn.onclick = function(e) {
+          e.stopPropagation();
+          removeFrame(idx);
+        };
+        controls.appendChild(delBtn);
+        
+        // Right move button (▶)
+        const rightBtn = document.createElement('button');
+        rightBtn.className = 'frame-thumb-btn';
+        rightBtn.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+        if (idx === imageObjects.length - 1) {
+          rightBtn.style.visibility = 'hidden';
+        } else {
+          rightBtn.onclick = function(e) {
+            e.stopPropagation();
+            moveFrame(idx, 1);
+          };
+        }
+        controls.appendChild(rightBtn);
+        
+        box.appendChild(controls);
+        list.appendChild(box);
+      });
+      
+      // Add more frame button
+      const addBtn = document.createElement('div');
+      addBtn.className = 'frame-add-btn';
+      addBtn.innerHTML = '<i class="fa-solid fa-plus"></i><span>追加</span>';
+      addBtn.onclick = function() {
+        triggerFileSelect('image/*', true);
+      };
+      list.appendChild(addBtn);
+      
+      // Show hint text if only 1 image
+      if (imageObjects.length <= 1) {
+        hint.style.display = 'block';
+      } else {
+        hint.style.display = 'none';
+      }
+    }
+
+    // Swap frames to reorder
+    function moveFrame(idx, direction) {
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= imageObjects.length) return;
+      
+      // Swap in imageObjects
+      const tempImg = imageObjects[idx];
+      imageObjects[idx] = imageObjects[targetIdx];
+      imageObjects[targetIdx] = tempImg;
+      
+      // Swap in selectedFiles if exists
+      if (selectedFiles[idx] && selectedFiles[targetIdx]) {
+        const tempFile = selectedFiles[idx];
+        selectedFiles[idx] = selectedFiles[targetIdx];
+        selectedFiles[targetIdx] = tempFile;
+      }
+      
+      // Instantly jump current display index to the moved frame so user sees the swap clearly
+      currentImageIndex = targetIdx;
+      
+      renderThumbnails();
+      startPreviewLoop();
+    }
+
+    // Remove frame from loop
+    function removeFrame(idx) {
+      if (imageObjects.length <= 1) {
+        alert("写真は最低1枚必要だよ！別の大切な写真を選び直すか追加してね。");
+        return;
+      }
+      imageObjects.splice(idx, 1);
+      if (selectedFiles[idx]) {
+        selectedFiles.splice(idx, 1);
+      }
+      
+      if (currentImageIndex >= imageObjects.length) {
+        currentImageIndex = 0;
+      }
+      
+      renderThumbnails();
+      startPreviewLoop();
+    }
+
+    // Toggle Details Settings Accordion
+    function toggleSettings() {
+      const panel = document.getElementById('settings-panel');
+      const arrow = document.getElementById('accordion-arrow');
+      panel.classList.toggle('open');
+      if (panel.classList.contains('open')) {
+        arrow.style.transform = 'rotate(180deg)';
+      } else {
+        arrow.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    // Filter Selection Handlers
+    document.querySelectorAll('.filter-card').forEach(card => {
+      card.addEventListener('click', function() {
+        document.querySelectorAll('.filter-card').forEach(c => c.classList.remove('active'));
+        this.classList.add('active');
+        selectedFilter = this.getAttribute('data-filter');
+        // Restart loop and update frame height to instantly apply Polaroid's 1:1 aspect ratio
+        startPreviewLoop();
+        updateMockupAspect();
+      });
+    });
+
+    // Aspect Ratio Selection Handlers
+    document.querySelectorAll('.aspect-card').forEach(card => {
+      card.addEventListener('click', function() {
+        document.querySelectorAll('.aspect-card').forEach(c => c.classList.remove('active'));
+        this.classList.add('active');
+        selectedAspect = this.getAttribute('data-aspect');
+        startPreviewLoop();
+        updateMockupAspect();
+      });
+    });
+
+    // Dynamically adjust preview frame heights based on aspect ratios
+    function updateMockupAspect() {
+      const mockups = document.querySelectorAll('.phone-mockup, .output-img-mock');
+      let h = 373; // Default 9:16
+      
+      if (selectedFilter === 'polaroid') {
+        // Polaroid is strictly square (1:1)
+        h = 210;
+      } else {
+        if (selectedAspect === '4-5') {
+          h = 262.5;
+        } else if (selectedAspect === '1-1') {
+          h = 210;
+        } else if (selectedAspect === '1.91-1') {
+          h = Math.round(210 / 1.91);
+        }
+      }
+      
+      mockups.forEach(m => {
+        m.style.height = h + 'px';
+      });
+    }
+
+    // Toggle border frame mockup styling depending on photo vs video mode
+    function updateMockupBorder() {
+      const mockups = document.querySelectorAll('.phone-mockup, .output-img-mock');
+      const notches = document.querySelectorAll('.phone-notch');
+
+      mockups.forEach(m => {
+        m.style.border = 'none';
+        m.style.borderRadius = '16px';
+        m.style.boxShadow = '0 15px 35px rgba(0, 0, 0, 0.3)';
+      });
+      notches.forEach(n => {
+        n.style.display = 'none';
+      });
+      updateMockupAspect();
+    }
+
+    function updateVideoFrameCountVisibility() {
+      const row = document.getElementById('video-frame-count-row');
+      if (row) {
+        row.style.display = mediaType === 'video' ? 'flex' : 'none';
+      }
+    }
+
+    /* ==========================================
+       REAL-TIME PREVIEW PIPELINES
+       ========================================== */
+    
+    // Setup Video Loop Preview
+    function setupVideoPreview(file) {
+      switchStage('stage-edit');
+      updateMockupBorder();
+      updateVideoFrameCountVisibility();
+      
+      if (currentVideoUrl) {
+        URL.revokeObjectURL(currentVideoUrl);
+        currentVideoUrl = null;
+      }
+
+      const fileURL = URL.createObjectURL(file);
+      currentVideoUrl = fileURL;
+      videoElement.src = fileURL;
+      videoElement.load();
+      
+      // Auto play video previews inside the canvas
+      videoElement.onloadedmetadata = function() {
+        if (Number.isFinite(videoElement.duration) && videoElement.duration > MAX_VIDEO_DURATION_SECONDS) {
+          alert(`Please select a video that is ${MAX_VIDEO_DURATION_SECONDS} seconds or shorter.`);
+          resetToUpload();
+          return;
+        }
+
+        const playPromise = videoElement.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
+        videoElement.loop = true;
+        
+        // Start animation rendering loop on canvas
+        startPreviewLoop();
+      };
+
+      videoElement.onerror = function() {
+        alert('The video file could not be loaded. Please select another file.');
+        resetToUpload();
+      };
+    }
+
+    // Setup Multiple Image Flipbook Preview
+    let imageObjects = [];
+    let currentImageIndex = 0;
+    function setupImagePreview(files) {
+      switchStage('stage-edit');
+      updateMockupBorder();
+      updateVideoFrameCountVisibility();
+      
+      imageObjects = [];
+      currentImageIndex = 0;
+      
+      let loadedCount = 0;
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = new Image();
+          img.onload = function() {
+            imageObjects.push(img);
+            loadedCount++;
+            if (loadedCount === files.length) {
+              renderThumbnails();
+              startPreviewLoop();
+            }
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Switch screens
+    function switchStage(stageId) {
+      document.querySelectorAll('.stage-section').forEach(s => s.classList.remove('active'));
+      document.getElementById(stageId).classList.add('active');
+      
+      const card = document.getElementById('main-card');
+      card.classList.remove('stage-active');
+      setTimeout(() => card.classList.add('stage-active'), 50);
+
+      // Stop previews if we are not editing
+      if (stageId !== 'stage-edit') {
+        stopPreviewLoop();
+      }
+    }
+
+    function resetToUpload() {
+      stopPreviewLoop();
+      clearTimeout(gifCompileWatchdogTimer);
+      gifCompileWatchdogTimer = null;
+      videoElement.pause();
+      videoElement.src = '';
+      selectedFiles = [];
+      imageObjects = [];
+      mediaType = '';
+      updateVideoFrameCountVisibility();
+      currentGIFBlob = null;
+      if (currentMP4Url) {
+        URL.revokeObjectURL(currentMP4Url);
+        currentMP4Url = null;
+      }
+      if (currentVideoUrl) {
+        URL.revokeObjectURL(currentVideoUrl);
+        currentVideoUrl = null;
+      }
+      document.getElementById('download-mp4-link').style.display = 'none';
+      document.getElementById('download-mp4-link').href = '#';
+      document.getElementById('file-input').value = '';
+      document.getElementById('frame-manager-container').style.display = 'none';
+      document.getElementById('transition-selector-container').style.display = 'none';
+      
+      // Reset static position checkboxes
+      document.querySelectorAll('.emoji-static-pos').forEach(cb => {
+        cb.checked = false;
+        const label = cb.closest('.pos-checkbox-label');
+        if (label) {
+          label.classList.remove('active-pos');
+        }
+      });
+      document.getElementById('emoji-static-positions-container').style.display = 'none';
+      
+      switchStage('stage-upload');
+    }
+
+    function backToEdit() {
+      switchStage('stage-edit');
+      startPreviewLoop();
+      if (mediaType === 'video') {
+        videoElement.play();
+      }
+    }
+
+    // Preview Loop Control
+    function startPreviewLoop() {
+      stopPreviewLoop();
+      
+      // Select dimensions dynamically (standard preview is 360 width, height varies)
+      previewCanvas.width = 360;
+      let targetH = 640; // Default 9:16
+      
+      if (selectedFilter === 'polaroid') {
+        // Polaroid is always square!
+        targetH = 360;
+      } else {
+        if (selectedAspect === '4-5') {
+          targetH = 450;
+        } else if (selectedAspect === '1-1') {
+          targetH = 360;
+        } else if (selectedAspect === '1.91-1') {
+          targetH = Math.round(360 / 1.91);
+        }
+      }
+      previewCanvas.height = targetH;
+      resizeOffscreenCanvases(previewCanvas.width, previewCanvas.height);
+      
+      let lastFrameSwitchTime = performance.now();
+      
+      function render() {
+        if (mediaType === 'video') {
+          if (videoElement.readyState >= 2) {
+            drawSourceToCanvas(videoElement);
+            applySelectedFilter(previewCanvas, previewCtx, videoElement.currentTime);
+          }
+        } else if (mediaType === 'image' && imageObjects.length > 0) {
+          const now = performance.now();
+          const speedVal = parseFloat(document.getElementById('config-speed').value);
+          const speedMs = speedVal * 1000;
+          
+          if (now - lastFrameSwitchTime > speedMs) {
+            currentImageIndex = (currentImageIndex + 1) % imageObjects.length;
+            lastFrameSwitchTime = now;
+          }
+          
+          const transitionType = document.getElementById('config-transition').value;
+          const transitionDuration = Math.min(300, speedMs * 0.4);
+          const elapsed = now - lastFrameSwitchTime;
+          
+          if (transitionType !== 'none' && elapsed < transitionDuration && imageObjects.length > 1) {
+            const p = elapsed / transitionDuration;
+            const prevIndex = (currentImageIndex - 1 + imageObjects.length) % imageObjects.length;
+            drawTransition(previewCtx, imageObjects[prevIndex], imageObjects[currentImageIndex], p, previewCanvas.width, previewCanvas.height, transitionType);
+          } else {
+            drawFrameToCustomCanvas(imageObjects[currentImageIndex], previewCanvas, previewCtx);
+          }
+          applySelectedFilter(previewCanvas, previewCtx, currentImageIndex * speedVal);
+        }
+        previewTimer = requestAnimationFrame(render);
+      }
+      previewTimer = requestAnimationFrame(render);
+    }
+
+    function stopPreviewLoop() {
+      if (previewTimer) {
+        cancelAnimationFrame(previewTimer);
+        previewTimer = null;
+      }
+    }
+
+    // Draw frame (maintaining cover or contain + blur)
+    function drawSourceToCanvas(source) {
+      const w = previewCanvas.width;
+      const h = previewCanvas.height;
+      const cropMode = document.getElementById('config-crop').value;
+
+      // Get natural dimensions
+      let srcW = source.videoWidth || source.naturalWidth || 360;
+      let srcH = source.videoHeight || source.naturalHeight || 640;
+
+      previewCtx.clearRect(0, 0, w, h);
+
+      if (cropMode === 'cover' || cropMode === 'cover-top' || cropMode === 'cover-bottom') {
+        // Crop cover (with top/center/bottom alignment)
+        const targetAspect = w / h;
+        const srcAspect = srcW / srcH;
+        let drawW, drawH, drawX, drawY;
+
+        if (srcAspect > targetAspect) {
+          // Source is wider, crop sides
+          drawH = srcH;
+          drawW = srcH * targetAspect;
+          drawX = (srcW - drawW) / 2;
+          drawY = 0;
+        } else {
+          // Source is taller, crop top/bottom
+          drawW = srcW;
+          drawH = srcW / targetAspect;
+          drawX = 0;
+          if (cropMode === 'cover-top') {
+            drawY = 0;
+          } else if (cropMode === 'cover-bottom') {
+            drawY = srcH - drawH;
+          } else {
+            drawY = (srcH - drawH) / 2;
+          }
+        }
+        previewCtx.drawImage(source, drawX, drawY, drawW, drawH, 0, 0, w, h);
+      } else {
+        // Fit Contain with Blurred Background
+        // 1. Draw blurred stretched background
+        previewCtx.save();
+        previewCtx.filter = 'blur(25px) brightness(0.6)';
+        previewCtx.drawImage(source, 0, 0, w, h);
+        previewCtx.restore();
+
+        // 2. Draw centered fitted image
+        const targetAspect = w / h;
+        const srcAspect = srcW / srcH;
+        let destW, destH, destX, destY;
+
+        if (srcAspect > targetAspect) {
+          destW = w;
+          destH = w / srcAspect;
+          destX = 0;
+          destY = (h - destH) / 2;
+        } else {
+          destH = h;
+          destW = h * srcAspect;
+          destX = (w - destW) / 2;
+          destY = 0;
+        }
+        previewCtx.drawImage(source, 0, 0, srcW, srcH, destX, destY, destW, destH);
+      }
+    }
+
+    /* ==========================================
+       IMAGE PROCESSING FILTERS
+       ========================================== */
+    function applySelectedFilter(canvas, ctx, t = 0) {
+      if (selectedFilter === 'blackboard') {
+        applyBlackboardFilter(canvas, ctx);
+      } else if (selectedFilter === 'film') {
+        applyFilmFilter(canvas, ctx);
+      } else if (selectedFilter === 'yumekawa') {
+        applyYumekawaFilter(canvas, ctx, t);
+      } else if (selectedFilter === 'polaroid') {
+        applyPolaroidFilter(canvas, ctx);
+      } else if (selectedFilter === 'sepia') {
+        applySepiaFilter(canvas, ctx);
+      }
+      // Normal does nothing, stays as-is
+
+      // Bake custom text overlay on top of filters
+      drawTextOnCanvas(canvas, ctx);
+
+      // Bake animated emoji on top
+      drawEmojiOnCanvas(canvas, ctx, t);
+    }
+
+    // Helper: Draw custom text with stroke outline for high readability and fit constraints
+    function drawTextOnCanvas(canvas, ctx) {
+      const textInput = document.getElementById('config-text').value.trim();
+      if (!textInput) return;
+
+      const position = document.getElementById('config-text-pos').value;
+      const textSizeVal = document.getElementById('config-text-size').value;
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.save();
+      // Determine text layout rules
+      let maxFontSize;
+      let maxLines;
+      if (textSizeVal === 'large') {
+        maxFontSize = Math.round(w * 0.215); // ~77px (approx 4 chars in 360w)
+        maxLines = 5;
+      } else if (textSizeVal === 'small') {
+        maxFontSize = Math.round(w * 0.1075); // ~38px (approx 8 chars in 360w)
+        maxLines = 3;
+      } else {
+        maxFontSize = Math.round(w * 0.1433); // ~51px (approx 6 chars in 360w)
+        maxLines = 4;
+      }
+
+      const maxWidth = Math.round(w * 0.86); // Safety margin
+      const minFontSize = 15; // Legible minimum size on mobile screens
+      
+      let fontSize = maxFontSize;
+      let lines = [];
+
+      // Loop to scale down font size until text wraps within target lines
+      for (let step = 0; step < 50; step++) {
+        ctx.font = `bold ${fontSize}px 'Kiwi Maru', 'M PLUS Rounded 1c', sans-serif`;
+        
+        lines = [];
+        const rawLines = textInput.split('\n');
+        
+        for (let r = 0; r < rawLines.length; r++) {
+          const rawLine = rawLines[r];
+          let currentLine = '';
+          const tempWrapped = [];
+          
+          for (let i = 0; i < rawLine.length; i++) {
+            const char = rawLine[i];
+            const testLine = currentLine + char;
+            const testWidth = ctx.measureText(testLine).width;
+            if (testWidth > maxWidth && currentLine.length > 0) {
+              tempWrapped.push(currentLine);
+              currentLine = char;
+            } else {
+              currentLine = testLine;
+            }
+          }
+          if (currentLine.length > 0) {
+            tempWrapped.push(currentLine);
+          } else if (rawLines.length > 1 && rawLine === '') {
+            // Support empty lines (intentional double line breaks)
+            tempWrapped.push('');
+          }
+          
+          lines = lines.concat(tempWrapped);
+        }
+
+        if (lines.length <= maxLines || fontSize <= minFontSize) {
+          break;
+        }
+
+        // Decrease font size by 10% or at least 1px
+        fontSize -= Math.max(1, Math.round(fontSize * 0.1));
+      }
+      ctx.font = `bold ${fontSize}px 'Kiwi Maru', 'M PLUS Rounded 1c', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Resolve custom text color selection
+      const colorVal = document.getElementById('config-text-color').value;
+      const COLORS = {
+        white: { fill: '#ffffff', stroke: '#000000' },
+        pink: { fill: '#ff69b4', stroke: '#ffffff' },
+        cyan: { fill: '#00ffff', stroke: '#ffffff' },
+        yellow: { fill: '#ffff00', stroke: '#000000' },
+        black: { fill: '#000000', stroke: '#ffffff' },
+        'neon-green': { fill: '#39ff14', stroke: '#000000' }
+      };
+      
+      const textColors = COLORS[colorVal] || COLORS.white;
+      ctx.fillStyle = textColors.fill;
+      ctx.strokeStyle = textColors.stroke;
+      ctx.lineWidth = Math.max(3, Math.round(fontSize * 0.16));
+
+      let x = w / 2;
+      let y = h / 2; // Default Center
+
+      if (position === 'top') {
+        y = h * 0.16;
+      } else if (position === 'bottom') {
+        y = h * 0.84;
+      }
+
+      // Draw each line vertically centered around y
+      const lineHeight = fontSize * 1.25;
+      const totalHeight = (lines.length - 1) * lineHeight;
+      const startY = y - totalHeight / 2;
+
+      for (let i = 0; i < lines.length; i++) {
+        const lineY = startY + i * lineHeight;
+        ctx.strokeText(lines[i], x, lineY);
+        ctx.fillText(lines[i], x, lineY);
+      }
+
+      ctx.restore();
+    }
+
+    // Helper: Draw custom animated emoji with movement path synchronized with t
+    function drawEmojiOnCanvas(canvas, ctx, t) {
+      const emoji = document.getElementById('config-emoji').value;
+      if (!emoji) return;
+
+      const moveType = document.getElementById('config-emoji-move').value;
+      const w = canvas.width;
+      const h = canvas.height;
+      
+      const emojiSize = Math.max(30, Math.round(w * 0.14));
+      ctx.save();
+      ctx.font = `${emojiSize}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      
+      const cycle = 3.0; // 3 seconds per animation cycle
+      const phase = (t % cycle) / cycle;
+
+      if (moveType.startsWith('horiz-')) {
+        const isLTR = moveType.endsWith('-ltr');
+        const x = isLTR 
+          ? -emojiSize + phase * (w + 2 * emojiSize)
+          : w + emojiSize - phase * (w + 2 * emojiSize);
+        
+        let y = h / 2;
+        if (moveType.includes('-top-')) {
+          y = h * 0.18;
+        } else if (moveType.includes('-bot-')) {
+          y = h * 0.82;
+        }
+        ctx.fillText(emoji, x, y);
+      } else if (moveType.startsWith('vert-')) {
+        const isT2B = moveType.endsWith('-t2b');
+        const y = isT2B 
+          ? -emojiSize + phase * (h + 2 * emojiSize)
+          : h + emojiSize - phase * (h + 2 * emojiSize);
+        
+        let x = w / 2;
+        if (moveType.includes('-left-')) {
+          x = w * 0.18;
+        } else if (moveType.includes('-right-')) {
+          x = w * 0.82;
+        }
+        ctx.fillText(emoji, x, y);
+      } else if (moveType.startsWith('diag-')) {
+        if (moveType === 'diag-tl2br') {
+          const x = -emojiSize + phase * (w + 2 * emojiSize);
+          const y = -emojiSize + phase * (h + 2 * emojiSize);
+          ctx.fillText(emoji, x, y);
+        } else if (moveType === 'diag-tr2bl') {
+          const x = w + emojiSize - phase * (w + 2 * emojiSize);
+          const y = -emojiSize + phase * (h + 2 * emojiSize);
+          ctx.fillText(emoji, x, y);
+        }
+      } else if (moveType === 'static') {
+        const checkedBoxes = Array.from(document.querySelectorAll('.emoji-static-pos:checked'));
+        if (checkedBoxes.length === 0) {
+          // Default to center
+          ctx.fillText(emoji, w / 2, h / 2);
+        } else {
+          checkedBoxes.forEach((cb) => {
+            const pos = cb.value;
+            let x = w / 2;
+            let y = h / 2;
+            if (pos === 'tl') {
+              x = w * 0.16; y = h * 0.16;
+            } else if (pos === 'tc') {
+              x = w / 2; y = h * 0.16;
+            } else if (pos === 'tr') {
+              x = w * 0.84; y = h * 0.16;
+            } else if (pos === 'bl') {
+              x = w * 0.16; y = h * 0.84;
+            } else if (pos === 'bc') {
+              x = w / 2; y = h * 0.84;
+            } else if (pos === 'br') {
+              x = w * 0.84; y = h * 0.84;
+            }
+            ctx.fillText(emoji, x, y);
+          });
+        }
+      }
+      ctx.restore();
+    }
+
+    // 1. Blackboard Art (Dark green board with chalk contour sketch)
+    function applyBlackboardFilter(canvas, ctx) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      // Fast Integer Grayscale conversion
+      const gray = new Uint8Array(w * h);
+      for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+        gray[j] = (data[i] * 77 + data[i+1] * 150 + data[i+2] * 29) >> 8;
+      }
+
+      const output = ctx.createImageData(w, h);
+      const outData = output.data;
+
+      // Classic Classroom Blackboard background color
+      const bgR = 26, bgG = 48, bgB = 35;
+      
+      // Sobel Edge filter loop
+      for (let y = 1; y < h - 1; y++) {
+        const yWidth = y * w;
+        const prevY = yWidth - w;
+        const nextY = yWidth + w;
+
+        for (let x = 1; x < w - 1; x++) {
+          const idx = yWidth + x;
+          
+          // Neighborhood values
+          const p00 = gray[prevY + x - 1];
+          const p01 = gray[prevY + x];
+          const p02 = gray[prevY + x + 1];
+          const p10 = gray[yWidth + x - 1];
+          const p12 = gray[yWidth + x + 1];
+          const p20 = gray[nextY + x - 1];
+          const p21 = gray[nextY + x];
+          const p22 = gray[nextY + x + 1];
+
+          // Sobel convolution
+          const gx = -p00 + p02 - (p10 << 1) + (p12 << 1) - p20 + p22;
+          const gy = -p00 - (p01 << 1) - p02 + p20 + (p21 << 1) + p22;
+          
+          const g = Math.abs(gx) + Math.abs(gy);
+          const pixelIndex = idx << 2;
+
+          if (g > 55) {
+            const noise = Math.random();
+            if (noise > 0.15) {
+              // Analyze source pixel colors and map to beautiful pastel chalk palette
+              const origR = data[pixelIndex];
+              const origG = data[pixelIndex + 1];
+              const origB = data[pixelIndex + 2];
+              
+              let r = 255, gColor = 255, b = 255; // Default White chalk
+              
+              const maxVal = Math.max(origR, origG, origB);
+              
+              if (maxVal > 45) {
+                // Color classification
+                if (origR > 130 && origG > 130 && Math.abs(origR - origG) < 50 && origB < origR * 0.8) {
+                  r = 255; gColor = 238; b = 145; // Chalk Yellow
+                } else if (origR > origG * 1.18 && origR > origB * 1.18) {
+                  r = 255; gColor = 175; b = 195; // Chalk Pink/Red
+                } else if (origB > origR * 1.15 && origB > origG * 1.05) {
+                  r = 170; gColor = 228; b = 255; // Chalk Blue/Cyan
+                } else if (origG > origR * 1.15 && origG > origB * 1.15) {
+                  r = 180; gColor = 242; b = 180; // Chalk Green/Lime
+                } else if (origR > origB * 1.1 && origG < origR * 0.82) {
+                  r = 255; gColor = 195; b = 135; // Chalk Orange
+                }
+              }
+              
+              const intensity = 0.52 + noise * 0.48; // keep sketchy chalk texture
+              outData[pixelIndex] = r * intensity;
+              outData[pixelIndex + 1] = gColor * intensity;
+              outData[pixelIndex + 2] = b * intensity;
+              outData[pixelIndex + 3] = 255;
+            } else {
+              outData[pixelIndex] = bgR;
+              outData[pixelIndex+1] = bgG;
+              outData[pixelIndex+2] = bgB;
+              outData[pixelIndex+3] = 255;
+            }
+          } else {
+            outData[pixelIndex] = bgR;
+            outData[pixelIndex+1] = bgG;
+            outData[pixelIndex+2] = bgB;
+            outData[pixelIndex+3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(output, 0, 0);
+
+      // Blackboard overlay texture (dusty chalkboard strokes)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.015)';
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.arc(Math.random() * w, Math.random() * h, 30 + Math.random() * 50, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      
+      // Draw standard cute chalk-board borders (only for videos, as requested)
+      if (mediaType !== 'image') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(10, 10, w - 20, h - 20);
+      }
+    }
+
+    // 2. Film Camera (Retro analog tones, vintage light leak and warm grain)
+    function applyFilmFilter(canvas, ctx) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        let r = data[i];
+        let g = data[i+1];
+        let b = data[i+2];
+
+        // Warm color grading + slightly faded shadows
+        r = r * 1.08 + 12;
+        g = g * 0.98 + 6;
+        b = b * 0.88 - 2;
+
+        data[i] = Math.max(0, Math.min(255, r));
+        data[i+1] = Math.max(0, Math.min(255, g));
+        data[i+2] = Math.max(0, Math.min(255, b));
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      // Fine analog noise / grain
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+      for (let k = 0; k < 600; k++) {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
+        ctx.fillRect(x, y, 1.2, 1.2);
+      }
+
+      // Nostalgic orange light leak glow in the top-left corner
+      const leak = ctx.createRadialGradient(0, 0, 10, 0, 0, w * 0.8);
+      leak.addColorStop(0, 'rgba(255, 110, 0, 0.22)');
+      leak.addColorStop(0.5, 'rgba(255, 60, 0, 0.08)');
+      leak.addColorStop(1, 'rgba(255, 0, 0, 0)');
+      ctx.fillStyle = leak;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // 3. Yumekawa (Pastel dreamy pink/lavender tones with glowing sparkles, hearts, and bubbles)
+    function applyYumekawaFilter(canvas, ctx, t = 0) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        let r = data[i];
+        let g = data[i+1];
+        let b = data[i+2];
+
+        // 1. Soft bright correction (Dreamy high-key)
+        r = r * 0.88 + 40; // Raise blacks and warm tone
+        g = g * 0.92 + 25;
+        b = b * 0.82 + 55; // boost blue for lavender base
+
+        // 2. Mix vivid dreamy pink
+        r = r * 0.95 + 22; // More red for bubblegum pink
+
+        data[i] = Math.max(0, Math.min(255, r));
+        data[i+1] = Math.max(0, Math.min(255, g));
+        data[i+2] = Math.max(0, Math.min(255, b));
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      // 3. Softlight Vivid Pink-to-Lavender Gradient Overlay
+      ctx.save();
+      ctx.globalCompositeOperation = 'soft-light';
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, 'rgba(255, 130, 170, 0.55)');  // Cute vivid pink
+      grad.addColorStop(0.5, 'rgba(235, 200, 255, 0.45)'); // Pale violet
+      grad.addColorStop(1, 'rgba(186, 85, 211, 0.45)');   // Magic orchid
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+
+      // 4. Dreamy Soft Focus Veil (Light screen overlay)
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const veil = ctx.createRadialGradient(w/2, h/2, 10, w/2, h/2, w);
+      veil.addColorStop(0, 'rgba(255, 200, 220, 0.25)'); // Center warm peach pink
+      veil.addColorStop(1, 'rgba(220, 210, 255, 0.15)'); // Edge soft lavender
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+
+      // Helper for drawing cute bezier hearts
+      function drawYumekawaHeart(c, hX, hY, size) {
+        c.beginPath();
+        c.moveTo(hX, hY - size / 4);
+        c.bezierCurveTo(hX - size/2, hY - size, hX - size, hY - size/3, hX, hY + size * 0.72);
+        c.bezierCurveTo(hX + size, hY - size/3, hX + size/2, hY - size, hX, hY - size / 4);
+        c.closePath();
+        c.fill();
+      }
+
+      // 5. Twinkling, spinning, and pulsing particles (Stars, Hearts, and Bubbles)
+      ctx.save();
+      const particles = [
+        { type: 'star',   x: 0.18, y: 0.20, size: 14, rot: 0.1,  speed: 6.5, color: '#ffffff', glow: 'rgba(255, 192, 203, 0.9)' },
+        { type: 'heart',  x: 0.82, y: 0.16, size: 15, rot: -0.2, speed: 4.5, color: '#ffb6c1', glow: 'rgba(255, 105, 180, 0.9)' },
+        { type: 'bubble', x: 0.15, y: 0.78, size: 12, rot: 0.0,  speed: 3.5, color: 'rgba(220, 245, 255, 0.7)', glow: 'rgba(0, 191, 255, 0.6)' },
+        { type: 'star',   x: 0.85, y: 0.82, size: 12, rot: -0.4, speed: 5.5, color: '#ffffff', glow: 'rgba(255, 192, 203, 0.9)' },
+        { type: 'heart',  x: 0.50, y: 0.32, size: 11, rot: 0.3,  speed: 5.0, color: '#ffe4e1', glow: 'rgba(255, 182, 193, 0.9)' },
+        { type: 'bubble', x: 0.72, y: 0.68, size: 9,  rot: 0.0,  speed: 4.0, color: 'rgba(240, 230, 255, 0.7)', glow: 'rgba(216, 191, 216, 0.6)' },
+        { type: 'star',   x: 0.48, y: 0.88, size: 10, rot: 0.5,  speed: 7.0, color: '#ffffff', glow: 'rgba(255, 255, 255, 0.8)' },
+        { type: 'heart',  x: 0.24, y: 0.52, size: 12, rot: -0.3, speed: 4.8, color: '#ffb6c1', glow: 'rgba(255, 105, 180, 0.9)' }
+      ];
+
+      particles.forEach((p, idx) => {
+        const x = w * p.x;
+        const y = h * p.y;
+        
+        // Twinkling pulse rate synchronized with dynamic frame timestamp t
+        const pulse = Math.sin(t * p.speed + idx) * 0.45 + 0.55; // oscillates between 0.1 and 1.0
+        const size = p.size * (p.type === 'heart' ? (Math.sin(t * 7.5 + idx) * 0.18 + 0.82) * pulse : pulse); // Heart has independent heartbeat pulse
+        
+        ctx.save();
+        ctx.translate(x, y);
+        
+        if (p.type === 'star' || p.type === 'heart') {
+          ctx.rotate(p.rot + t * 0.8); // rotate stars and hearts slowly
+        }
+        
+        // Add dream glow to particles
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = p.glow;
+        ctx.fillStyle = p.color;
+        
+        if (p.type === 'star') {
+          // 4-point star
+          ctx.beginPath();
+          ctx.moveTo(0, -size);
+          ctx.quadraticCurveTo(0, 0, size, 0);
+          ctx.quadraticCurveTo(0, 0, 0, size);
+          ctx.quadraticCurveTo(0, 0, -size, 0);
+          ctx.quadraticCurveTo(0, 0, 0, -size);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.type === 'heart') {
+          // Heart Shape
+          drawYumekawaHeart(ctx, 0, 0, size);
+        } else if (p.type === 'bubble') {
+          // Translucent bubble ring
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, size, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fill();
+          
+          // Bubble sheen point
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+          ctx.beginPath();
+          ctx.arc(-size * 0.3, -size * 0.3, size * 0.25, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    // 4. Polaroid (Classic square photo format with white frame borders)
+    function applyPolaroidFilter(canvas, ctx) {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = w;
+      tempCanvas.height = h;
+      tempCanvas.getContext('2d').drawImage(canvas, 0, 0);
+
+      // Fill background with clean white polaroid paper
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+
+      // Draw a very subtle outer border so the white card is visible on white backgrounds
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, w - 2, h - 2);
+
+      // Polaroid photo area layout (asymmetrical with wider bottom margin)
+      const margin_left = Math.round(w * 0.13);
+      const margin_top = Math.round(w * 0.08);
+      const photoW = w - margin_left * 2;
+      const photoH = photoW; // Keep it square!
+      const photoY = margin_top;
+
+      // Draw photo inner border (separates photo from cardboard frame)
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(margin_left - 1, photoY - 1, photoW + 2, photoH + 2);
+
+      ctx.drawImage(tempCanvas, 0, 0, w, h, margin_left, photoY, photoW, photoH);
+
+      // Polaroid 600 color chemistry simulation to photo area only
+      const imgData = ctx.getImageData(margin_left, photoY, photoW, photoH);
+      const data = imgData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        let r = data[i];
+        let g = data[i+1];
+        let b = data[i+2];
+
+        // Polaroid 600 look: raised black level, warm shadows, faded cyan wash
+        r = r * 0.95 + 25; // fade blacks
+        g = g * 0.90 + 20;
+        b = b * 0.85 + 30; // boost blue in shadows
+
+        // Increase contrast
+        r = ((r - 128) * 1.15) + 128;
+        g = ((g - 128) * 1.1) + 128;
+        b = ((b - 128) * 1.05) + 128;
+
+        data[i] = Math.max(0, Math.min(255, r));
+        data[i+1] = Math.max(0, Math.min(255, g));
+        data[i+2] = Math.max(0, Math.min(255, b));
+      }
+      ctx.putImageData(imgData, margin_left, photoY);
+
+      // Draw physical glossy sheen reflection diagonally across the photo
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(margin_left, photoY, photoW, photoH);
+      ctx.clip();
+      
+      const sheen = ctx.createLinearGradient(margin_left, photoY, margin_left + photoW, photoY + photoH);
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
+      sheen.addColorStop(0.3, 'rgba(255, 255, 255, 0.28)');
+      sheen.addColorStop(0.31, 'rgba(255, 255, 255, 0)');
+      sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
+      sheen.addColorStop(0.55, 'rgba(255, 255, 255, 0.08)');
+      sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(margin_left, photoY, photoW, photoH);
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(margin_left, photoY, photoW, photoH);
+    }
+
+    // 5. Sepia (Nostalgic monochrome brown wash)
+    function applySepiaFilter(canvas, ctx) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i+1];
+        const b = data[i+2];
+
+        data[i] = Math.min(255, 0.393 * r + 0.769 * g + 0.189 * b);
+        data[i+1] = Math.min(255, 0.349 * r + 0.686 * g + 0.168 * b);
+        data[i+2] = Math.min(255, 0.272 * r + 0.534 * g + 0.131 * b);
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+
+    /* ==========================================
+       GIF COMPILATION & EXPORT PIPELINE
+       ========================================== */
+    let progressIntervalTimer = null;
+    let loadingStatusTextIndex = 0;
+    let gifCompileWatchdogTimer = null;
+
+    function startGifProcessing() {
+      if (isProcessing) return;
+      isProcessing = true;
+
+      // Reset loading screens
+      document.getElementById('progress-fill').style.width = '0%';
+      document.getElementById('progress-percent-label').innerText = '0%';
+      
+      // Setup dynamic text switching based on selected filter
+      const textList = LOADING_TEXTS[selectedFilter];
+      loadingStatusTextIndex = 0;
+      document.getElementById('loading-status-text').innerText = textList[0];
+      
+      progressIntervalTimer = setInterval(() => {
+        loadingStatusTextIndex = (loadingStatusTextIndex + 1) % textList.length;
+        document.getElementById('loading-status-text').innerText = textList[loadingStatusTextIndex];
+      }, 1500);
+
+      switchStage('stage-process');
+
+      // Setup rendering output parameters
+      const sizeValue = document.getElementById('config-size').value;
+      const SIZES = { light: 270, normal: 360, hd: 540 };
+      const targetW = SIZES[sizeValue];
+      let targetH = Math.round(targetW * (16/9)); // Default 9:16
+      
+      if (selectedFilter === 'polaroid') {
+        // Polaroid is always square!
+        targetH = targetW;
+      } else {
+        if (selectedAspect === '4-5') {
+          targetH = Math.round(targetW * (5/4));
+        } else if (selectedAspect === '1-1') {
+          targetH = targetW;
+        } else if (selectedAspect === '1.91-1') {
+          targetH = Math.round(targetW / 1.91);
+        }
+      }
+      const targetSize = { w: targetW, h: targetH };
+      resizeOffscreenCanvases(targetSize.w, targetSize.h);
+      
+      const frameDuration = parseFloat(document.getElementById('config-speed').value);
+      
+      // Capture Frames
+      const captureCanvas = document.createElement('canvas');
+      captureCanvas.width = targetSize.w;
+      captureCanvas.height = targetSize.h;
+      const captureCtx = captureCanvas.getContext('2d');
+
+      const frames = [];
+      
+      if (mediaType === 'video') {
+        // Stop current play state, prepare for sequential encoding
+        videoElement.pause();
+        const duration = videoElement.duration;
+        const frameCountInput = document.getElementById('config-video-frame-count');
+        const requestedFrames = parseInt(frameCountInput.value, 10);
+        const totalFrames = Math.min(MAX_VIDEO_FRAME_IMAGES, Math.max(1, requestedFrames || 10));
+        frameCountInput.value = totalFrames;
+        const lastFrameTime = Math.max(0, duration - 0.05);
+        const timeStep = totalFrames > 1 ? lastFrameTime / (totalFrames - 1) : 0;
+        
+        let currentFrameIndex = 0;
+        
+        function seekAndCapture() {
+          if (currentFrameIndex >= totalFrames) {
+            // Compile Captured Frames
+            compileGIF(frames, frameDuration, targetSize);
+            return;
+          }
+
+          // Seek to exact step timestamp
+          videoElement.currentTime = Math.min(lastFrameTime, currentFrameIndex * timeStep);
+          videoElement.onseeked = function() {
+            // 1. Draw source
+            drawFrameToCustomCanvas(videoElement, captureCanvas, captureCtx);
+            // 2. Apply filter
+            applySelectedFilter(captureCanvas, captureCtx, currentFrameIndex * timeStep);
+            // 3. Save frame
+            frames.push(captureCanvas.toDataURL('image/jpeg', 0.82));
+            
+            // Update Progress (First 50% is capturing)
+            currentFrameIndex++;
+            const pct = Math.round((currentFrameIndex / totalFrames) * 45);
+            updateProgressBar(pct);
+            
+            seekAndCapture();
+          };
+        }
+        
+        // Begin sequential extraction
+        videoElement.currentTime = 0;
+        seekAndCapture();
+
+      } else {
+        // Image Slideshow Processing
+        const transitionType = document.getElementById('config-transition').value;
+        
+        if (transitionType === 'none') {
+          // Standard 1 frame per slide compilation (Fast & Light)
+          const totalFrames = imageObjects.length;
+          let currentFrameIndex = 0;
+          
+          function processNextImage() {
+            if (currentFrameIndex >= totalFrames) {
+              compileGIF(frames, frameDuration, targetSize);
+              return;
+            }
+
+            drawFrameToCustomCanvas(imageObjects[currentFrameIndex], captureCanvas, captureCtx);
+            applySelectedFilter(captureCanvas, captureCtx, currentFrameIndex * frameDuration);
+            frames.push(captureCanvas.toDataURL('image/jpeg', 0.85));
+
+            currentFrameIndex++;
+            const pct = Math.round((currentFrameIndex / totalFrames) * 45);
+            updateProgressBar(pct);
+
+            setTimeout(processNextImage, 40);
+          }
+          
+          processNextImage();
+        } else {
+          // Smooth interpolated transition slideshow compilation
+          const slideDuration = frameDuration;
+          const totalDuration = imageObjects.length * slideDuration;
+          
+          // Limit total frames to around 60 to prevent large GIF sizes
+          let fps = 10;
+          if (totalDuration * fps > 60) {
+            fps = Math.max(5, Math.floor(60 / totalDuration));
+          }
+          
+          const totalFrames = Math.floor(totalDuration * fps);
+          const timeStep = 1 / fps;
+          const transitionDuration = Math.min(0.3, slideDuration * 0.4);
+          
+          let currentFrameIndex = 0;
+          
+          function processNextTransitionFrame() {
+            if (currentFrameIndex >= totalFrames) {
+              compileGIF(frames, timeStep, targetSize);
+              return;
+            }
+            
+            const t = currentFrameIndex * timeStep;
+            const slideIndex = Math.floor(t / slideDuration) % imageObjects.length;
+            const timeInSlide = t % slideDuration;
+            
+            if (timeInSlide < transitionDuration && imageObjects.length > 1) {
+              const prevIndex = (slideIndex - 1 + imageObjects.length) % imageObjects.length;
+              const p = timeInSlide / transitionDuration;
+              drawTransition(captureCtx, imageObjects[prevIndex], imageObjects[slideIndex], p, targetSize.w, targetSize.h, transitionType);
+            } else {
+              drawFrameToCustomCanvas(imageObjects[slideIndex], captureCanvas, captureCtx);
+            }
+            
+            applySelectedFilter(captureCanvas, captureCtx, t);
+            frames.push(captureCanvas.toDataURL('image/jpeg', 0.85));
+            
+            currentFrameIndex++;
+            const pct = Math.round((currentFrameIndex / totalFrames) * 45);
+            updateProgressBar(pct);
+            
+            setTimeout(processNextTransitionFrame, 20);
+          }
+          
+          processNextTransitionFrame();
+        }
+      }
+    }
+
+    // Helper: Draw matching sizing configurations
+    function drawFrameToCustomCanvas(source, canvas, ctx) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cropMode = document.getElementById('config-crop').value;
+
+      let srcW = source.videoWidth || source.naturalWidth || 360;
+      let srcH = source.videoHeight || source.naturalHeight || 640;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (cropMode === 'cover' || cropMode === 'cover-top' || cropMode === 'cover-bottom') {
+        const targetAspect = w / h;
+        const srcAspect = srcW / srcH;
+        let drawW, drawH, drawX, drawY;
+
+        if (srcAspect > targetAspect) {
+          drawH = srcH;
+          drawW = srcH * targetAspect;
+          drawX = (srcW - drawW) / 2;
+          drawY = 0;
+        } else {
+          drawW = srcW;
+          drawH = srcW / targetAspect;
+          drawX = 0;
+          if (cropMode === 'cover-top') {
+            drawY = 0;
+          } else if (cropMode === 'cover-bottom') {
+            drawY = srcH - drawH;
+          } else {
+            drawY = (srcH - drawH) / 2;
+          }
+        }
+        ctx.drawImage(source, drawX, drawY, drawW, drawH, 0, 0, w, h);
+      } else {
+        // Fit Contain + Blurred Background
+        ctx.save();
+        ctx.filter = 'blur(25px) brightness(0.6)';
+        ctx.drawImage(source, 0, 0, w, h);
+        ctx.restore();
+
+        const targetAspect = w / h;
+        const srcAspect = srcW / srcH;
+        let destW, destH, destX, destY;
+
+        if (srcAspect > targetAspect) {
+          destW = w;
+          destH = w / srcAspect;
+          destX = 0;
+          destY = (h - destH) / 2;
+        } else {
+          destH = h;
+          destW = h * srcAspect;
+          destX = (w - destW) / 2;
+          destY = 0;
+        }
+        ctx.drawImage(source, 0, 0, srcW, srcH, destX, destY, destW, destH);
+      }
+    }
+
+    function drawTransition(ctx, imgA, imgB, p, w, h, transitionType) {
+      const ctxA = offscreenCanvasA.getContext('2d');
+      const ctxB = offscreenCanvasB.getContext('2d');
+      
+      // Draw static cropped representations to offscreens
+      drawFrameToCustomCanvas(imgA, offscreenCanvasA, ctxA);
+      drawFrameToCustomCanvas(imgB, offscreenCanvasB, ctxB);
+      
+      ctx.clearRect(0, 0, w, h);
+      
+      if (transitionType === 'none') {
+        ctx.drawImage(offscreenCanvasB, 0, 0);
+      } else if (transitionType === 'dissolve') {
+        ctx.save();
+        ctx.drawImage(offscreenCanvasA, 0, 0);
+        ctx.globalAlpha = p;
+        ctx.drawImage(offscreenCanvasB, 0, 0);
+        ctx.restore();
+      } else if (transitionType === 'zoom') {
+        ctx.save();
+        // Draw old image fading out
+        ctx.globalAlpha = Math.max(0, 1 - p);
+        ctx.drawImage(offscreenCanvasA, 0, 0);
+        
+        // Draw new image scaling up
+        ctx.globalAlpha = p;
+        ctx.translate(w / 2, h / 2);
+        const scale = 0.6 + 0.4 * p;
+        ctx.scale(scale, scale);
+        ctx.drawImage(offscreenCanvasB, -w / 2, -h / 2);
+        ctx.restore();
+      } else if (transitionType === 'slide') {
+        ctx.save();
+        // Slide from right to left
+        const offset = p * w;
+        ctx.drawImage(offscreenCanvasA, -offset, 0);
+        ctx.drawImage(offscreenCanvasB, w - offset, 0);
+        ctx.restore();
+      } else if (transitionType === 'rotate') {
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        
+        // Rotate out old image
+        ctx.save();
+        ctx.rotate(-p * Math.PI * 0.25);
+        ctx.scale(1 - p * 0.4, 1 - p * 0.4);
+        ctx.globalAlpha = Math.max(0, 1 - p);
+        ctx.drawImage(offscreenCanvasA, -w / 2, -h / 2);
+        ctx.restore();
+        
+        // Rotate in new image
+        ctx.save();
+        ctx.rotate((1 - p) * Math.PI * 0.25);
+        ctx.scale(0.6 + p * 0.4, 0.6 + p * 0.4);
+        ctx.globalAlpha = p;
+        ctx.drawImage(offscreenCanvasB, -w / 2, -h / 2);
+        ctx.restore();
+        
+        ctx.restore();
+      }
+    }
+
+    function updateProgressBar(percentage) {
+      document.getElementById('progress-fill').style.width = percentage + '%';
+      document.getElementById('progress-percent-label').innerText = percentage + '%';
+    }
+
+    // Convert frame URLs to MP4 video using canvas rendering + MediaRecorder API
+    function recordCanvasToMp4(frameUrls, frameInterval, dimensions, callback) {
+      const canvas = document.createElement('canvas');
+      canvas.width = dimensions.w;
+      canvas.height = dimensions.h;
+      const ctx = canvas.getContext('2d');
+      
+      const targetFps = 30; // Smooth video standard FPS
+      const stream = canvas.captureStream(targetFps);
+      
+      // Resolve supported mime type for highest device compatibility
+      const mimeTypes = [
+        'video/mp4;codecs=avc1', // iOS Safari H.264
+        'video/mp4',             // MP4 container
+        'video/webm;codecs=h264',// WebM H.264
+        'video/webm'             // standard WebM
+      ];
+      let mimeType = 'video/webm';
+      for (const type of mimeTypes) {
+        if (MediaRecorder.isTypeSupported(type)) {
+          mimeType = type;
+          break;
+        }
+      }
+      
+      let mediaRecorder;
+      try {
+        mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
+      } catch (e) {
+        console.warn("MediaRecorder init with options failed, falling back to default.", e);
+        try {
+          mediaRecorder = new MediaRecorder(stream);
+        } catch (err) {
+          callback(null, false, "MediaRecorder not supported on this browser.");
+          return;
+        }
+      }
+      
+      const chunks = [];
+      mediaRecorder.ondataavailable = function(e) {
+        if (e.data && e.data.size > 0) {
+          chunks.push(e.data);
+        }
+      };
+      
+      mediaRecorder.onstop = function() {
+        const recordedBlob = new Blob(chunks, { type: mediaRecorder.mimeType || 'video/mp4' });
+        const isMp4 = (mediaRecorder.mimeType || mimeType).includes('mp4');
+        callback(recordedBlob, isMp4, null);
+      };
+      
+      // Auto loop calculation: video should have a minimal duration (e.g. 5 seconds) to be uploadable to social platforms
+      const frameDurationMs = frameInterval * 1000;
+      const singleLoopDuration = frameUrls.length * frameDurationMs;
+      let loopCount = 1;
+      if (singleLoopDuration < 5000) {
+        loopCount = Math.ceil(5000 / singleLoopDuration);
+      }
+      const totalDuration = singleLoopDuration * loopCount;
+      const stepInterval = 1000 / targetFps;
+      
+      // Preload images into memory
+      const imgObjects = [];
+      let loadedImages = 0;
+      let loadFailed = false;
+      
+      for (let i = 0; i < frameUrls.length; i++) {
+        const img = new Image();
+        img.onload = function() {
+          if (loadFailed) return;
+          loadedImages++;
+          if (loadedImages === frameUrls.length) {
+            startRecording();
+          }
+        };
+        img.onerror = function() {
+          loadFailed = true;
+          callback(null, false, "Failed to load frame images for video.");
+        };
+        img.src = frameUrls[i];
+        imgObjects.push(img);
+      }
+      
+      function startRecording() {
+        mediaRecorder.start();
+        
+        let timeElapsed = 0;
+        const timer = setInterval(() => {
+          if (timeElapsed >= totalDuration) {
+            clearInterval(timer);
+            // Wait slightly for final buffer
+            setTimeout(() => {
+              mediaRecorder.stop();
+            }, 150);
+            return;
+          }
+          
+          const currentLoopTime = timeElapsed % singleLoopDuration;
+          const frameIdx = Math.floor(currentLoopTime / frameDurationMs) % frameUrls.length;
+          
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(imgObjects[frameIdx], 0, 0);
+          
+          timeElapsed += stepInterval;
+        }, stepInterval);
+      }
+    }
+
+    // Call gifshot compilation
+    function compileGIF(frameUrls, frameInterval, dimensions) {
+      if (frameUrls.length === 0) {
+        alert("エラー: 読み込めるフレームがありませんでした。");
+        resetToUpload();
+        return;
+      }
+
+      document.getElementById('loading-status-text').innerText = "わせがくアオハルツールを出力中...🚀";
+
+      clearTimeout(gifCompileWatchdogTimer);
+      gifCompileWatchdogTimer = setTimeout(() => {
+        if (!isProcessing) return;
+        clearInterval(progressIntervalTimer);
+        isProcessing = false;
+        alert("GIF generation is taking too long. Please try a smaller file, fewer frames, or a lower quality setting.");
+        resetToUpload();
+      }, 120000);
+
+      gifshot.createGIF({
+        images: frameUrls,
+        gifWidth: dimensions.w,
+        gifHeight: dimensions.h,
+        interval: frameInterval,
+        numFrames: frameUrls.length,
+        sampleInterval: 8, // Optimized for compilation speed and quality balance
+        progressCallback: function(progress) {
+          // Last 50% progress mapping (45% -> 95%)
+          const finalPct = 45 + Math.round(progress * 50);
+          updateProgressBar(finalPct);
+        }
+      }, function(obj) {
+        clearTimeout(gifCompileWatchdogTimer);
+        gifCompileWatchdogTimer = null;
+        clearInterval(progressIntervalTimer);
+
+        if (!obj.error) {
+          updateProgressBar(95);
+          document.getElementById('loading-status-text').innerText = "GIFファイルを作成中です。";
+          
+          // Complete processing
+          const base64Gif = obj.image;
+          document.getElementById('result-gif').src = base64Gif;
+          
+          // Setup direct download link
+          const downloadBtn = document.getElementById('download-link');
+          downloadBtn.href = base64Gif;
+
+          // Convert to blob for potential Web Share sharing
+          fetch(base64Gif)
+            .then(res => res.blob())
+            .then(blob => {
+              currentGIFBlob = blob;
+            });
+
+          // Generate MP4 video concurrently
+          recordCanvasToMp4(frameUrls, frameInterval, dimensions, function(mp4Blob, isMp4, errorMsg) {
+            isProcessing = false;
+            updateProgressBar(100);
+
+            if (!errorMsg && mp4Blob) {
+              if (currentMP4Url) {
+                URL.revokeObjectURL(currentMP4Url);
+              }
+              currentMP4Url = URL.createObjectURL(mp4Blob);
+              const mp4Link = document.getElementById('download-mp4-link');
+              mp4Link.href = currentMP4Url;
+              mp4Link.download = `aoharu.${isMp4 ? 'mp4' : 'webm'}`;
+              
+              // Change label if it's WebM (on older Android/PC Firefox without MP4 capability)
+              const mp4Span = mp4Link.querySelector('span');
+              if (mp4Span) {
+                mp4Span.innerText = `端末に保存する (${isMp4 ? 'MP4動画' : 'WEBM動画'})`;
+              }
+              
+              mp4Link.style.display = 'inline-flex';
+            } else {
+              console.warn("Video generation skipped or failed:", errorMsg);
+              document.getElementById('download-mp4-link').style.display = 'none';
+            }
+
+            setTimeout(() => {
+              switchStage('stage-result');
+            }, 300);
+          });
+        } else {
+          isProcessing = false;
+          alert("GIF生成に失敗しました: " + obj.errorMsg);
+          resetToUpload();
+        }
+      });
+    }
+
+
+  </script>
+</body>
+</html>
