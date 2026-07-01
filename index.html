@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -1496,7 +1495,7 @@
       <h1 style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px;">
         <span>わせがくアオハルツール</span>
       </h1>
-      <p class="subtitle">スマホの写真や動画を選ぶだけ！✨<br>自動でGIFができるよ！サイズやフィルターも選択可能！！</p>
+      <p class="subtitle">スマホの写真や動画（20秒以内）を選ぶだけ！✨<br>自動でGIFができるよ！サイズやフィルターも選択可能！！</p>
     </header>
 
     <!-- Main Container Card -->
@@ -1509,7 +1508,7 @@
             <i class="fa-solid fa-cloud-arrow-up"></i>
           </div>
           <p class="upload-title">ここに動画や写真をドロップ</p>
-          <p class="upload-desc">または、タップしてスマホのカメラやライブラリから選ぶ</p>
+          <p class="upload-desc">または、タップしてスマホのカメラやライブラリから選ぶ（動画は20秒以内）</p>
         </div>
 
         <div class="divider">または</div>
@@ -1530,7 +1529,7 @@
           <h3><i class="fa-solid fa-circle-question"></i> つかいかた</h3>
           <ul>
             <li>写真は20枚まで選んで、パラパラマンガみたいに繋げられるよ！</li>
-            <li>動画は希望の枚数（20枚以内）の画像に分割してGIFにできるよ。</li>
+            <li>動画（20秒以内）は希望の枚数（20枚以内）の画像に分割してGIFにできるよ。</li>
             <li>完成したGIFはInstagramやTikTokにアップロードできるよ！</li>
           </ul>
         </div>
@@ -1791,7 +1790,6 @@
             <span class="setting-label">再生スピード</span>
             <div class="setting-control">
               <select id="config-speed">
-                <option value="5.0">とてもゆっくり (5秒)</option>
                 <option value="3.0">ゆっくり (3秒)</option>
                 <option value="1.0" selected>ふつう (1秒)</option>
                 <option value="0.5">はやい (0.5秒)</option>
@@ -1973,7 +1971,7 @@
     let offscreenCanvasB = document.createElement('canvas');
 
     const MAX_IMAGE_FILES = 20;
-    const MAX_VIDEO_DURATION_SECONDS = 10;
+    const MAX_VIDEO_DURATION_SECONDS = 20;
     const MAX_VIDEO_FRAME_IMAGES = 20;
     const MAX_IMAGE_FILE_SIZE_BYTES = 25 * 1024 * 1024;
     const MAX_VIDEO_FILE_SIZE_BYTES = 200 * 1024 * 1024;
@@ -2476,7 +2474,7 @@
       // Auto play video previews inside the canvas
       videoElement.onloadedmetadata = function() {
         if (Number.isFinite(videoElement.duration) && videoElement.duration > MAX_VIDEO_DURATION_SECONDS) {
-          alert(`Please select a video that is ${MAX_VIDEO_DURATION_SECONDS} seconds or shorter.`);
+          alert(`動画は${MAX_VIDEO_DURATION_SECONDS}秒以内のものを選んでね！`);
           resetToUpload();
           return;
         }
